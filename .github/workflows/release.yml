@@ -23,7 +23,6 @@ jobs:
     runs-on: ubuntu-latest
     env:
       APPIMAGE_EXTRACT_AND_RUN: "1"
-      FLATPAK_BUILDER_DISABLE_SANDBOX: "1"
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
@@ -96,7 +95,6 @@ jobs:
           test -x squashfs-root/AppRun
           rm -rf squashfs-root
           flatpak build-bundle --help >/dev/null
-          ostree summary --repo=. >/dev/null 2>&1 || true
 
       - name: Write release notes
         shell: bash
