@@ -89,7 +89,9 @@ jobs:
           VERSION="${{ steps.version.outputs.version }}"
           ls -la
           sha256sum -c SHA256SUMS
-          tar -tzf bazzite-ostree-manager-linux-x64.tar.gz | grep -q 'bazzite-ostree-manager/install.sh'
+          tar -tzf bazzite-ostree-manager-linux-x64.tar.gz > tar-list.txt
+          grep -q 'bazzite-ostree-manager/install.sh' tar-list.txt
+          rm -f tar-list.txt
           file "Bazzite_Update_Manager-$VERSION-x86_64.AppImage"
           "./Bazzite_Update_Manager-$VERSION-x86_64.AppImage" --appimage-extract >/dev/null
           test -x squashfs-root/AppRun
