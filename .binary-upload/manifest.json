@@ -1,0 +1,11 @@
+{
+  "binaries": {
+    "packaging/bazzite-ostree-manager.png": "ccdf8897056e2644fd7d047d33d342a0d7f9ff91b2692e549cce5ebcfdbbbd89"
+  },
+  "executables": [
+    "packaging/appimage/AppRun",
+    "packaging/appimage/build-appimage.sh",
+    "packaging/install.sh",
+    "scripts/package-all.sh"
+  ]
+}

@@ -4,6 +4,7 @@ import 'dart:io';
 
 import '../models/ostree_models.dart';
 import 'commands.dart';
+import 'host_command.dart';
 import 'ghcr_service.dart';
 
 class CommandOutputChunk {
@@ -38,17 +39,32 @@ abstract class SystemBackend {
 }
 
 class RealSystemBackend implements SystemBackend {
-  RealSystemBackend({GhcrService? ghcrService})
-      : _ghcr = ghcrService ?? GhcrService();
+  RealSystemBackend({GhcrService? ghcrService, bool? isFlatpak})
+      : _ghcr = ghcrService ?? GhcrService(),
+        _isFlatpak = isFlatpak ?? detectFlatpak();
 
   final GhcrService _ghcr;
+  final bool _isFlatpak;
+
+  Future<ProcessResult> _runHost(
+    String executable,
+    List<String> args,
+  ) {
+    final command = wrapHostCommand(executable, args, isFlatpak: _isFlatpak);
+    return Process.run(command.executable, command.args);
+  }
+
+  Future<Process> _startHost(String executable, List<String> args) {
+    final command = wrapHostCommand(executable, args, isFlatpak: _isFlatpak);
+    return Process.start(command.executable, command.args);
+  }
 
   @override
   bool get isDemoMode => false;
 
   @override
   Future<OstreeStatus> fetchStatus() async {
-    final res = await Process.run(
+    final res = await _runHost(
       OstreeCommands.statusJson.effectiveExecutable,
       OstreeCommands.statusJson.effectiveArgs,
     );
@@ -65,7 +81,7 @@ class RealSystemBackend implements SystemBackend {
 
   @override
   Future<List<String>> fetchKargs() async {
-    final res = await Process.run(
+    final res = await _runHost(
       OstreeCommands.getKargs.effectiveExecutable,
       OstreeCommands.getKargs.effectiveArgs,
     );
@@ -89,7 +105,7 @@ class RealSystemBackend implements SystemBackend {
       fromCommit: fromCommit,
       toCommit: toCommit,
     );
-    final res = await Process.run(spec.effectiveExecutable, spec.effectiveArgs);
+    final res = await _runHost(spec.effectiveExecutable, spec.effectiveArgs);
     if (res.exitCode != 0) {
       throw ProcessException(
         spec.effectiveExecutable,
@@ -118,7 +134,7 @@ class RealSystemBackend implements SystemBackend {
 
     final results = <AutoUpdateTimer>[];
     for (final c in candidates) {
-      final listRes = await Process.run(
+      final listRes = await _runHost(
         'systemctl',
         ['list-unit-files', c.unit, '--no-legend'],
       );
@@ -138,13 +154,13 @@ class RealSystemBackend implements SystemBackend {
         continue;
       }
 
-      final enabledRes = await Process.run('systemctl', ['is-enabled', c.unit]);
-      final activeRes = await Process.run('systemctl', ['is-active', c.unit]);
+      final enabledRes = await _runHost('systemctl', ['is-enabled', c.unit]);
+      final activeRes = await _runHost('systemctl', ['is-active', c.unit]);
       final enabled = enabledRes.stdout.toString().trim() == 'enabled';
       final active = activeRes.stdout.toString().trim() == 'active';
 
       String? nextRun;
-      final timerRes = await Process.run(
+      final timerRes = await _runHost(
         'systemctl',
         ['show', c.unit, '-p', 'NextElapseUSecRealtime', '--value'],
       );
@@ -182,7 +198,7 @@ class RealSystemBackend implements SystemBackend {
 
     Future<void>(() async {
       try {
-        final proc = await Process.start(
+        final proc = await _startHost(
           spec.effectiveExecutable,
           spec.effectiveArgs,
         );

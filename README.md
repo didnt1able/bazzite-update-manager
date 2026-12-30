@@ -42,7 +42,15 @@ Screenshots were taken in demo mode.
 
 ## Install
 
-If you have the prebuilt `bazzite-ostree-manager-linux-x64.tar.gz` archive from [GitHub Releases](https://github.com/didnt1able/bazzite-update-manager/releases), run the following. If no prebuilt archive is listed there, [build from source](#build-from-source).
+Three packages are available: a per-user tarball installer, a Flatpak bundle,
+and an AppImage. If the prebuilt files are not available from
+[GitHub Releases](https://github.com/didnt1able/bazzite-update-manager/releases),
+you can create all of them as described under
+[Build packages](#build-packages).
+
+### Tarball installer
+
+Download `bazzite-ostree-manager-linux-x64.tar.gz`, then run:
 
 ```bash
 cd ~/Downloads
@@ -50,7 +58,46 @@ tar xzf bazzite-ostree-manager-linux-x64.tar.gz
 ./bazzite-ostree-manager/install.sh
 ```
 
-No root access is needed to install. The installer copies the app to `~/.local/share/bazzite-ostree-manager`, adds **Bazzite Update Manager** to your application menu, and creates the `~/.local/bin/bazzite-ostree-manager` command. Run the same steps with a newer archive to upgrade.
+No root access is needed to install. The installer copies the app to
+`~/.local/share/bazzite-ostree-manager`, adds **Bazzite Update Manager** to
+your application menu, and creates the `~/.local/bin/bazzite-ostree-manager`
+command. Run the same steps with a newer archive to upgrade.
+
+### Flatpak
+
+The Flatpak uses the Freedesktop runtime from Flathub:
+
+```bash
+cd ~/Downloads
+flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
+flatpak install --user ./bazzite-update-manager-1.2.0-x86_64.flatpak
+flatpak run io.github.didnt1able.BazziteUpdateManager
+```
+
+To remove it:
+
+```bash
+flatpak uninstall --user io.github.didnt1able.BazziteUpdateManager
+```
+
+Because it needs to manage the host operating system with `rpm-ostree`,
+`ostree`, and `systemctl`, the Flatpak can run commands on the host through
+`flatpak-spawn --host`. This gives the app broad access to the host, so install
+packages only from sources you trust.
+
+### AppImage
+
+```bash
+cd ~/Downloads
+chmod +x Bazzite_Update_Manager-1.2.0-x86_64.AppImage
+./Bazzite_Update_Manager-1.2.0-x86_64.AppImage
+```
+
+If FUSE is unavailable, run it with `--appimage-extract-and-run`:
+
+```bash
+./Bazzite_Update_Manager-1.2.0-x86_64.AppImage --appimage-extract-and-run
+```
 
 ## Build from source
 
@@ -85,9 +132,38 @@ flutter analyze
 flutter test
 ```
 
+### Build packages
+
+Install `flatpak` and `flatpak-builder`, then run:
+
+```bash
+./scripts/package-all.sh
+```
+
+This builds the Flutter release and writes the tarball, AppImage, Flatpak, and
+`SHA256SUMS` to `build/packages/`. The script installs the required
+Freedesktop runtime and SDK from Flathub if needed. For the AppImage, it uses
+`appimagetool` from your PATH or downloads it if necessary; set
+`APPIMAGETOOL` to use a different executable.
+
+To package an existing Flutter build into another directory:
+
+```bash
+./scripts/package-all.sh --skip-build /path/to/output
+```
+
+The AppImage alone can be built with
+`packaging/appimage/build-appimage.sh`. The Flatpak manifest is
+[`packaging/flatpak/io.github.didnt1able.BazziteUpdateManager.yml`](packaging/flatpak/io.github.didnt1able.BazziteUpdateManager.yml).
+
 ## Administrator permissions
 
 Run the app as your normal user. Reading deployment status and kernel arguments does not require administrator access. Operations that change the system, such as pinning, updating, rolling back, rebasing, changing packages or kernel arguments, and cleaning up, run through **PolicyKit (`pkexec`)**. Your desktop's authentication agent asks for authorization, and the app never asks for or stores your password. Rebooting uses `systemctl reboot`, which follows your system's own authorization policy.
+
+Inside the Flatpak, the app runs host commands as
+`flatpak-spawn --host <command>`; privileged commands become
+`flatpak-spawn --host pkexec <command>`, so authentication still happens on
+the host.
 
 ## Demo mode
 
@@ -99,6 +175,13 @@ flutter run -d linux --dart-entrypoint-args=--demo
 ```
 
 Demo mode reads the sanitized sample data in [`test/fixtures/`](test/fixtures/), which is also included in newly built bundles. Actions are simulated. To use a different fixture directory, pass `--demo --fixtures=/path/to/fixtures`. Add `--page=rebase` (or `overview`, `updates`, `packages`, `kargs`, `settings`, or `log`) to open a specific page.
+
+You can also run the packaged versions in demo mode:
+
+```bash
+flatpak run io.github.didnt1able.BazziteUpdateManager --demo
+./Bazzite_Update_Manager-1.2.0-x86_64.AppImage --demo
+```
 
 ## Status
 

@@ -1,0 +1,11 @@
+[Desktop Entry]
+Version=1.1
+Type=Application
+Name=Bazzite Update Manager
+Comment=Manage Bazzite rpm-ostree and bootc deployments, updates, rebases, packages, and kernel arguments
+Exec=bazzite-ostree-manager
+Icon=io.github.didnt1able.BazziteUpdateManager
+Terminal=false
+Categories=System;Settings;PackageManager;
+Keywords=bazzite;ostree;rpm-ostree;bootc;update;rebase;rollback;pin;
+StartupWMClass=org.bazzite.ostree_manager
