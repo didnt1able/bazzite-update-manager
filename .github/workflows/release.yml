@@ -98,48 +98,18 @@ jobs:
           rm -rf squashfs-root
           flatpak build-bundle --help >/dev/null
 
-      - name: Write release notes
+      - name: Render release notes
         shell: bash
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
         run: |
           set -euo pipefail
-          VERSION="${{ steps.version.outputs.version }}"
-          BASE="https://github.com/${GITHUB_REPOSITORY}/releases/download/v$VERSION"
-          cat > release-notes.md <<EOF
-          Bazzite Update Manager $VERSION is available as a tarball installer, a Flatpak bundle, and an AppImage. Verify downloads with `SHA256SUMS` (`sha256sum -c SHA256SUMS`).
-
-          ## Tarball installer
-
-          ```bash
-          curl -LO $BASE/bazzite-ostree-manager-linux-x64.tar.gz
-          tar xzf bazzite-ostree-manager-linux-x64.tar.gz
-          ./bazzite-ostree-manager/install.sh
-          ```
-
-          Installs for the current user only. Launch **Bazzite Update Manager** from the application menu or run `~/.local/bin/bazzite-ostree-manager`.
-
-          ## Flatpak
-
-          ```bash
-          curl -LO $BASE/bazzite-update-manager-$VERSION-x86_64.flatpak
-          flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
-          flatpak install --user ./bazzite-update-manager-$VERSION-x86_64.flatpak
-          flatpak run io.github.didnt1able.BazziteUpdateManager
-          ```
-
-          The Flatpak runs host commands such as `rpm-ostree` through `flatpak-spawn --host`.
-
-          ## AppImage
-
-          ```bash
-          curl -LO $BASE/Bazzite_Update_Manager-$VERSION-x86_64.AppImage
-          chmod +x Bazzite_Update_Manager-$VERSION-x86_64.AppImage
-          ./Bazzite_Update_Manager-$VERSION-x86_64.AppImage
-          ```
-
-          If FUSE is unavailable, add `--appimage-extract-and-run`.
-          EOF
-          sed -i 's/^          //' release-notes.md
-          cat release-notes.md
+          sed "s/{{VERSION}}/${VERSION}/g" .github/release-notes.md > release-notes.rendered.md
+          if grep -q '{{VERSION}}' release-notes.rendered.md; then
+            echo "::error::Unrendered version placeholder in release notes"
+            exit 1
+          fi
+          cat release-notes.rendered.md
 
       - name: Publish release
         uses: softprops/action-gh-release@v2
@@ -147,7 +117,7 @@ jobs:
           tag_name: v${{ steps.version.outputs.version }}
           target_commitish: main
           name: Bazzite Update Manager v${{ steps.version.outputs.version }}
-          body_path: release-notes.md
+          body_path: release-notes.rendered.md
           draft: false
           prerelease: false
           fail_on_unmatched_files: true
