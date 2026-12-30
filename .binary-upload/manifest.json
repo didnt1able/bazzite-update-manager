@@ -1,0 +1,17 @@
+{
+  "binaries": {
+    "assets/fonts/Inter-Variable.ttf": "0be2399ea925f1f83ff974764761da9860ec50742ed29a5d4c1ffd0c5c7ac3a8",
+    "assets/fonts/JetBrainsMono-Variable.ttf": "192a3158a926768d1fa520164f0fb0f40a6ad085435aa854e43eb14cb40d1aab",
+    "docs/screenshots/kargs.png": "39ed9fc7e9806a4b0dbcf7085b09175834c9cd994a0220045d747be46658fb70",
+    "docs/screenshots/log.png": "7ba2d06c44a7fcc08d93ff08177ab0450f24445886dd85cefeb832d512562484",
+    "docs/screenshots/overview-1080p.png": "7b82ef99504fb4cd9b2a397d1448b72d67996b018b3cd6993b6a5573ff2ad9ea",
+    "docs/screenshots/overview-expanded.png": "9f5cfc0c8ddf9ccbca1cf16daf6cd9e6c69b58bda84901d032ca7ccf87367be5",
+    "docs/screenshots/overview.png": "fbe4e97f2787470c10dd0c0f78e520c8ceca83e7ae84f809312cb89e4db0af1a",
+    "docs/screenshots/packages.png": "9bda971893794ed64666b5d746ce4922e501e778d464175d080c54453992477d",
+    "docs/screenshots/rebase-1080p.png": "d81f923fdaf7e87b04b47277238a925942e19ff0df8f8e4c6403b16b66352ab9",
+    "docs/screenshots/rebase-dialog.png": "b98de20d7e177876cfa6fda007d7ad5501d179835741e8354519cd11ce1cbdf6",
+    "docs/screenshots/rebase.png": "85dd929d31e4abc50cbf28c2220f2206a2f96b70cad5542779d4627ed7a2d531",
+    "docs/screenshots/settings.png": "d329f31ab79df59dbbb4a5c89b76535d70f951d073afa913705c4eacf60add09",
+    "docs/screenshots/updates.png": "532d43f8042fd0aee3e9968a5efd54794e6f100ef50a293e4a29c7118cc1864c"
+  }
+}

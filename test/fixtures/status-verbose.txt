@@ -1,0 +1,1037 @@
+State: idle
+AutomaticUpdates: disabled
+Deployments:
+  ostree-image-signed:docker://ghcr.io/ublue-os/bazzite-nvidia:unstable (index: 0)
+                   Digest: sha256:738c55e76f5d6553fe756df1f228327eb3cc4c07e5e1b79e63e85b3be32c9305
+                  Version: unstable-45.20261221 (2026-12-21T05:14:25Z)
+                   Commit: 30c501b08cbd10d07eeedf4a6b2939a9f0e6331af91a0087cb374b1b97c783e8
+                   Staged: yes
+                StateRoot: default
+                 Upgraded: 7zip 26.04-1.fc45 -> 26.06-1.fc45
+                           ImageMagick 1:7.1.2.35-1.fc45 -> 1:7.1.2.38-2.fc45
+                           ImageMagick-libs 1:7.1.2.35-1.fc45 -> 1:7.1.2.38-2.fc45
+                           LCEVCdec 4.3.1-1.fc45 -> 4.3.2-1.fc45
+                           NetworkManager 1:1.58.1-3.fc45 -> 1:1.58.1-4.fc45
+                           NetworkManager-adsl 1:1.58.1-3.fc45 -> 1:1.58.1-4.fc45
+                           NetworkManager-bluetooth 1:1.58.1-3.fc45 -> 1:1.58.1-4.fc45
+                           NetworkManager-config-connectivity-fedora 1:1.58.1-3.fc45 -> 1:1.58.1-4.fc45
+                           NetworkManager-libnm 1:1.58.1-3.fc45 -> 1:1.58.1-4.fc45
+                           NetworkManager-libnm 1:1.58.1-3.fc45 -> 1:1.58.1-4.fc45
+                           NetworkManager-ppp 1:1.58.1-3.fc45 -> 1:1.58.1-4.fc45
+                           NetworkManager-wifi 1:1.58.1-3.fc45 -> 1:1.58.1-4.fc45
+                           NetworkManager-wwan 1:1.58.1-3.fc45 -> 1:1.58.1-4.fc45
+                           SDL3 3.4.20-1.fc45 -> 3.4.22-1.fc45
+                           SDL3 3.4.20-1.fc45 -> 3.4.22-1.fc45
+                           ScopeBuddy 1.5.0-3.fc45 -> 1.5.1-2.fc45
+                           akonadi-server 26.08.3-1.fc45 -> 26.12.0-1.fc45
+                           akonadi-server-mysql 26.08.3-1.fc45 -> 26.12.0-1.fc45
+                           amd-gpu-firmware 20261019-1.fc45 -> 20261124-1.fc45
+                           amd-ucode-firmware 20261019-1.fc45 -> 20261124-1.fc45
+                           antiword 0.37-45.fc45 -> 0.38.2-2.fc45
+                           ark 26.08.3-1.fc45 -> 26.12.0-1.fc45
+                           ark-libs 26.08.3-1.fc45 -> 26.12.0-1.fc45
+                           at-spi2-atk 2.62.1-1.fc45 -> 2.62.2-1.fc45
+                           at-spi2-atk 2.62.1-1.fc45 -> 2.62.2-1.fc45
+                           at-spi2-core 2.62.1-1.fc45 -> 2.62.2-1.fc45
+                           at-spi2-core 2.62.1-1.fc45 -> 2.62.2-1.fc45
+                           atheros-firmware 20261019-1.fc45 -> 20261124-1.fc45
+                           atk 2.62.1-1.fc45 -> 2.62.2-1.fc45
+                           atk 2.62.1-1.fc45 -> 2.62.2-1.fc45
+                           audiocd-kio 26.08.3-1.fc45 -> 26.12.0-1.fc45
+                           audiocd-kio-doc 26.08.3-1.fc45 -> 26.12.0-1.fc45
+                           audit 4.2.1-2.fc45 -> 4.2.2-2.fc45
+                           audit-libs 4.2.1-2.fc45 -> 4.2.2-2.fc45
+                           audit-rules 4.2.1-2.fc45 -> 4.2.2-2.fc45
+                           aurorae 6.8.3-1.fc45 -> 6.8.4-2.fc45
+                           baloo-widgets 26.08.3-1.fc45 -> 26.12.0-1.fc45
+                           bazzite-updater 1.2.1-1.fc45 -> 1.5.1-1.fc45
+                           bind-libs 32:9.18.51^git20261102.973d8646-1.fc45 -> 32:9.18.51^git20261102.973d8646-43.fc45
+                           bind-utils 32:9.18.51^git20261102.973d8646-1.fc45 -> 32:9.18.51^git20261102.973d8646-43.fc45
+                           bluedevil 6.8.3-1.fc45 -> 6.8.4-2.fc45
+                           bpfrag 0.18.0-1.fc45 -> 0.19.1-1.fc45
+                           brcmfmac-firmware 20261019-1.fc45 -> 20261124-1.fc45
+                           breeze-cursor-theme 6.8.3-1.fc45 -> 6.8.4-1.fc45
+                           breeze-gtk-common 6.8.3-1.fc45 -> 6.8.4-1.fc45
+                           breeze-gtk-gtk3 6.8.3-1.fc45 -> 6.8.4-1.fc45
+                           breeze-gtk-gtk4 6.8.3-1.fc45 -> 6.8.4-1.fc45
+                           breeze-icon-theme 6.32.0-1.fc45 -> 6.33.0-1.fc45
+                           buildah 2:1.45.1-1.fc45 -> 2:1.46.1-1.fc45
+                           c-ares 1.34.8-2.fc45 -> 1.34.9-1.fc45
+                           c2esp 2.7-38.fc45 -> 2.7-39.fc45
+                           ca-certificates 2026.2.92_v9.0.319-2.fc45 -> 2026.2.94_v10.0.405-1.fc45
+                           cirrus-audio-firmware 20261019-1.fc45 -> 20261124-1.fc45
+                           cockpit-bridge 372-1.fc45 -> 375-1.fc45
+                           cockpit-files 47-1.fc45 -> 49-1.fc45
+                           cockpit-networkmanager 372-1.fc45 -> 375-1.fc45
+                           cockpit-podman 132-1.fc45 -> 134-1.fc45
+                           cockpit-storaged 372-1.fc45 -> 375-1.fc45
+                           cockpit-system 372-1.fc45 -> 375-1.fc45
+                           colord-kde 26.08.3-1.fc45 -> 26.12.0-1.fc45
+                           containers-common 5:0.69.2-1.fc45 -> 5:0.70.0-1.fc45
+                           containers-common-extra 5:0.69.2-1.fc45 -> 5:0.70.0-1.fc45
+                           cosign 3.1.4-1 -> 3.1.7-1
+                           cryptsetup 2.8.8-1.fc45 -> 2.8.9-1.fc45
+                           cryptsetup-libs 2.8.8-1.fc45 -> 2.8.9-1.fc45
+                           cups 1:2.4.19-4.fc45 -> 1:2.4.21-3.fc45
+                           cups-browsed 1:2.1.1-8.fc45 -> 1:2.1.1-9.fc45
+                           cups-client 1:2.4.19-4.fc45 -> 1:2.4.21-3.fc45
+                           cups-filesystem 1:2.4.19-4.fc45 -> 1:2.4.21-3.fc45
+                           cups-filters 1:2.0.1-17.fc45 -> 1:2.0.1-18.fc45
+                           cups-filters-driverless 1:2.0.1-17.fc45 -> 1:2.0.1-18.fc45
+                           cups-ipptool 1:2.4.19-4.fc45 -> 1:2.4.21-3.fc45
+                           cups-libs 1:2.4.19-4.fc45 -> 1:2.4.21-3.fc45
+                           cups-libs 1:2.4.19-4.fc45 -> 1:2.4.21-3.fc45
+                           curl 8.21.0-9.fc45 -> 8.21.0-13.fc45
+                           dbus 1:1.16.4-2.fc45 -> 1:1.16.6-1.fc45
+                           dbus-common 1:1.16.4-2.fc45 -> 1:1.16.6-1.fc45
+                           dbus-daemon 1:1.16.4-2.fc45 -> 1:1.16.6-1.fc45
+                           dbus-libs 1:1.16.4-2.fc45 -> 1:1.16.6-1.fc45
+                           dbus-libs 1:1.16.4-2.fc45 -> 1:1.16.6-1.fc45
+                           dbus-tools 1:1.16.4-2.fc45 -> 1:1.16.6-1.fc45
+                           dbus-x11 1:1.16.4-2.fc45 -> 1:1.16.6-1.fc45
+                           device-mapper-persistent-data 1.3.4-1.fc45 -> 1.3.5-1.fc45
+                           distrobox 1.8.2.5-2.fc45 -> 1.8.2.6-1.fc45
+                           dnf5 5.4.8.0-2.fc45 -> 5.4.10.0-1.fc45
+                           dnf5-plugins 5.4.8.0-2.fc45 -> 5.4.10.0-1.fc45
+                           dnsmasq 2.93-2.fc45 -> 2.93-4.fc45
+                           dolphin 26.08.3-1.fc45 -> 26.12.0-1.fc45
+                           dolphin-libs 26.08.3-1.fc45 -> 26.12.0-1.fc45
+                           dolphin-plugins 26.08.3-1.fc45 -> 26.12.0-1.fc45
+                           dymo-cups-drivers 1.4.0.5-26.fc45 -> 1.4.0.5-27.fc45
+                           edk2-ovmf 20260812-10.fc45 -> 20261117-3.fc45
+                           egl-gbm 2:1.1.4-3.fc45 -> 2:1.1.4-4.fc45
+                           egl-gbm 2:1.1.4-3.fc45 -> 2:1.1.4-4.fc45
+                           egl-wayland2 1.0.2-1.fc45 -> 1.0.3-1.fc45
+                           egl-wayland2 1.0.2-1.fc45 -> 1.0.3-1.fc45
+                           egl-x11 1.0.6-1.fc45 -> 1.0.7-1.fc45
+                           egl-x11 1.0.6-1.fc45 -> 1.0.7-1.fc45
+                           enchant2 2.8.21-1.fc45 -> 2.8.22-1.fc45
+                           exfatprogs 1.4.4-1.fc45 -> 1.4.5-1.fc45
+                           expat 2.9.0-1.fc45 -> 2.11.0-1.fc45
+                           expat 2.9.0-1.fc45 -> 2.11.0-1.fc45
+                           ffmpeg 1:9.0.2-2.fc45 -> 1:9.0.3-1.fc45
+                           ffmpeg-libs 1:9.0.2-2.fc45 -> 1:9.0.3-1.fc45
+                           ffmpegthumbs 26.08.3-1.fc45 -> 26.12.0-1.fc45
+                           filelight 1:26.08.3-1.fc45 -> 1:26.12.0-1.fc45
+                           fish 4.6.0-2.fc45 -> 4.9.3-2.fc45
+                           flatpak 1.19.0^really1.18.4-1.fc45 -> 1.19.0^really1.18.6-1.fc45
+                           flatpak-kcm 6.8.3-1.fc45 -> 6.8.4-1.fc45
+                           flatpak-libs 1.19.0^really1.18.4-1.fc45 -> 1.19.0^really1.18.6-1.fc45
+                           flatpak-selinux 1.19.0^really1.18.4-1.fc45 -> 1.19.0^really1.18.6-1.fc45
+                           flatpak-session-helper 1.19.0^really1.18.4-1.fc45 -> 1.19.0^really1.18.6-1.fc45
+                           fontconfig 2.18.3-2.fc45 -> 2.18.4-1.fc45
+                           fontconfig 2.18.3-2.fc45 -> 2.18.4-1.fc45
+                           freerdp 2:3.33.1-1.fc45 -> 2:3.34.2-1.fc45
+                           freerdp-libs 2:3.33.1-1.fc45 -> 2:3.34.2-1.fc45
+                           fwupd 2.1.9-1.fc45 -> 2.1.10-1.fc45
+                           fwupd-plugin-modem-manager 2.1.9-1.fc45 -> 2.1.10-1.fc45
+                           fwupd-plugin-uefi-capsule-data 2.1.9-1.fc45 -> 2.1.10-1.fc45
+                           fzf 0.74.5-1.fc45 -> 0.75.0-2.fc45
+                           gettext 1.0-4.fc45 -> 1.0-6.fc45
+                           gettext-envsubst 1.0-4.fc45 -> 1.0-6.fc45
+                           gettext-libs 1.0-4.fc45 -> 1.0-6.fc45
+                           gettext-runtime 1.0-4.fc45 -> 1.0-6.fc45
+                           ghostscript 10.07.1-3.fc45 -> 10.07.1-5.fc45
+                           ghostscript-tools-fontutils 10.07.1-3.fc45 -> 10.07.1-5.fc45
+                           ghostscript-tools-printing 10.07.1-3.fc45 -> 10.07.1-5.fc45
+                           glib2 2.90.1-1.fc45 -> 2.90.2-1.fc45
+                           glib2 2.90.1-1.fc45 -> 2.90.2-1.fc45
+                           glibc 2.44-2.fc45 -> 2.44-3.fc45
+                           glibc 2.44-2.fc45 -> 2.44-3.fc45
+                           glibc-all-langpacks 2.44-2.fc45 -> 2.44-3.fc45
+                           glibc-common 2.44-2.fc45 -> 2.44-3.fc45
+                           glibc-devel 2.44-2.fc45 -> 2.44-3.fc45
+                           glibc-gconv-extra 2.44-2.fc45 -> 2.44-3.fc45
+                           gnutls 3.8.13-3.fc45 -> 3.8.14-1.fc45
+                           gnutls 3.8.13-3.fc45 -> 3.8.14-1.fc45
+                           gnutls-dane 3.8.13-3.fc45 -> 3.8.14-1.fc45
+                           gpgme 2.0.1-6.fc45 -> 2.3.1-1.fc45
+                           greenboot 0.16.4-0.fc45 -> 0.16.7-0.fc45
+                           greenboot-default-health-checks 0.16.4-0.fc45 -> 0.16.7-0.fc45
+                           grub2-common 1:2.12-83.fc45 -> 1:2.12-84.fc45
+                           grub2-efi-ia32 1:2.12-83.fc45 -> 1:2.12-84.fc45
+                           grub2-efi-x64 1:2.12-83.fc45 -> 1:2.12-84.fc45
+                           grub2-pc 1:2.12-83.fc45 -> 1:2.12-84.fc45
+                           grub2-pc-modules 1:2.12-83.fc45 -> 1:2.12-84.fc45
+                           grub2-tools 1:2.12-83.fc45 -> 1:2.12-84.fc45
+                           grub2-tools-extra 1:2.12-83.fc45 -> 1:2.12-84.fc45
+                           grub2-tools-minimal 1:2.12-83.fc45 -> 1:2.12-84.fc45
+                           gspell 1.14.5-1.fc45 -> 1.14.6-1.fc45
+                           gstreamer1 1.28.9-1.fc45 -> 1.28.10-1.fc45
+                           gstreamer1-plugin-dav1d 0.15.0-2.fc45 -> 0.15.4-1.fc45
+                           gstreamer1-plugin-libav 1.28.9-1.fc45 -> 1.28.10-1.fc45
+                           gstreamer1-plugins-bad-free 1.28.9-1.fc45 -> 1.28.10-1.fc45
+                           gstreamer1-plugins-bad-free-libs 1.28.9-1.fc45 -> 1.28.10-1.fc45
+                           gstreamer1-plugins-base 1.28.9-1.fc45 -> 1.28.10-1.fc45
+                           gstreamer1-plugins-good 1.28.9-1.fc45 -> 1.28.10-2.fc45
+                           gstreamer1-plugins-good-qt6 1.28.9-1.fc45 -> 1.28.10-2.fc45
+                           gstreamer1-plugins-ugly-free 1.28.9-1.fc45 -> 1.28.10-1.fc45
+                           gtk-update-icon-cache 3.24.52-6.fc45 -> 3.24.52-7.fc45
+                           gtk3 3.24.52-6.fc45 -> 3.24.52-7.fc45
+                           gtk3 3.24.52-6.fc45 -> 3.24.52-7.fc45
+                           gtk4 4.24.1-1.fc45 -> 4.24.2-2.fc45
+                           gutenprint 5.3.5-8.fc45 -> 5.3.5-10.fc45
+                           gutenprint-cups 5.3.5-8.fc45 -> 5.3.5-10.fc45
+                           gutenprint-libs 5.3.5-8.fc45 -> 5.3.5-10.fc45
+                           hid-tmff2 0.83^20261110git.7a1274d-1.fc45 -> 0.83^20261128git.de19c2c-1.fc45
+                           hid-tmff2-akmod-modules 0.83^20261110git.7a1274d-1.fc45 -> 0.83^20261128git.de19c2c-1.fc45
+                           hplip 3.26.6-1.fc45 -> 3.26.6-3.fc45
+                           hplip-common 3.26.6-1.fc45 -> 3.26.6-3.fc45
+                           hplip-libs 3.26.6-1.fc45 -> 3.26.6-3.fc45
+                           hwdata 0.413-1.fc45 -> 0.414-1.fc45
+                           ibus-m17n 1.4.41-1.fc45 -> 1.4.42-1.fc45
+                           ibus-typing-booster 2.31.3-1.fc45 -> 2.31.6-1.fc45
+                           ima-evm-utils-libs 1.6.2-12.fc45 -> 1.7-1.fc45
+                           intel-audio-firmware 20261019-1.fc45 -> 20261124-1.fc45
+                           intel-gpu-firmware 20261019-1.fc45 -> 20261124-1.fc45
+                           intel-igc 2.41.16-1.fc45 -> 2.43.10-1.fc45
+                           intel-igc-libs 2.41.16-1.fc45 -> 2.43.10-1.fc45
+                           intel-lpmd 0.1.0^git20260608.40d18a6-2.fc45 -> 0.1.1-2.fc45
+                           intel-npu-firmware 20261019-1.fc45 -> 20261124-1.fc45
+                           intel-opencl 26.35.39758.21-2.fc45 -> 26.44.40734.11-2.fc45
+                           intel-vsc-firmware 20261019-1.fc45 -> 20261124-1.fc45
+                           iwlbluetooth-firmware 20261019-1.fc45 -> 20261124-1.fc45
+                           iwlegacy-firmware 20261019-1.fc45 -> 20261124-1.fc45
+                           iwlwifi-dvm-firmware 20261019-1.fc45 -> 20261124-1.fc45
+                           iwlwifi-mld-firmware 20261019-1.fc45 -> 20261124-1.fc45
+                           iwlwifi-mvm-firmware 20261019-1.fc45 -> 20261124-1.fc45
+                           javascriptcoregtk4.1 2.54.2-1.fc45 -> 2.54.5-1.fc45
+                           javascriptcoregtk6.0 2.54.2-1.fc45 -> 2.54.5-1.fc45
+                           kaccounts-integration-qt6 26.08.3-1.fc45 -> 26.12.0-1.fc45
+                           kaccounts-providers 26.08.3-1.fc45 -> 26.12.0-1.fc45
+                           kactivitymanagerd 6.8.3-1.fc45 -> 6.8.4-1.fc45
+                           kamera 26.08.3-1.fc45 -> 26.12.0-1.fc45
+                           kate 26.08.3-1.fc45 -> 26.12.0-1.fc45
+                           kate-krunner-plugin 6.8.3-1.fc45 -> 6.8.4-2.fc45
+                           kate-libs 26.08.3-1.fc45 -> 26.12.0-1.fc45
+                           kate-plugins 26.08.3-1.fc45 -> 26.12.0-1.fc45
+                           kcm-plasma-keyboard 1:6.8.3-1.fc45 -> 1:6.8.4-2.fc45
+                           kcm-plasmalogin 6.8.3-1.fc45 -> 6.8.4-2.fc45
+                           kde-cli-tools 6.8.3-1.fc45 -> 6.8.4-2.fc45
+                           kde-connect 26.08.3-1.fc45 -> 26.12.0-1.fc45
+                           kde-connect-libs 26.08.3-1.fc45 -> 26.12.0-1.fc45
+                           kde-gtk-config 6.8.3-1.fc45 -> 6.8.4-1.fc45
+                           kde-inotify-survey 26.08.3-1.fc45 -> 26.12.0-1.fc45
+                           kdebugsettings 26.08.3-1.fc45 -> 26.12.0-1.fc45
+                           kdeconnectd 26.08.3-1.fc45 -> 26.12.0-1.fc45
+                           kdecoration 6.8.3-1.fc45 -> 6.8.4-1.fc45
+                           kdegraphics-mobipocket 26.08.3-1.fc45 -> 26.12.0-1.fc45
+                           kdegraphics-thumbnailers 26.08.3-1.fc45 -> 26.12.0-1.fc45
+                           kdenetwork-filesharing 26.08.3-1.fc45 -> 26.12.0-1.fc45
+                           kdeplasma-addons 6.8.3-1.fc45 -> 6.8.4-2.fc45
+                           kdesu 1:6.8.3-1.fc45 -> 1:6.8.4-2.fc45
+                           kdialog 26.08.3-1.fc45 -> 26.12.0-1.fc45
+                           kdnssd 26.08.3-1.fc45 -> 26.12.0-1.fc45
+                           keditbookmarks 26.08.3-1.fc45 -> 26.12.0-1.fc45
+                           keditbookmarks-libs 26.08.3-1.fc45 -> 26.12.0-1.fc45
+                           kernel 6.18.60-ogc1.2.fc45 -> 6.18.68-ogc1.1.fc45
+                           kernel-core 6.18.60-ogc1.2.fc45 -> 6.18.68-ogc1.1.fc45
+                           kernel-devel 6.18.60-ogc1.2.fc45 -> 6.18.68-ogc1.1.fc45
+                           kernel-devel-matched 6.18.60-ogc1.2.fc45 -> 6.18.68-ogc1.1.fc45
+                           kernel-modules 6.18.60-ogc1.2.fc45 -> 6.18.68-ogc1.1.fc45
+                           kernel-tools 7.3.4-300.fc45 -> 7.3.9-300.fc45
+                           kernel-tools-libs 7.3.4-300.fc45 -> 7.3.9-300.fc45
+                           kf6-attica 6.32.0-1.fc45 -> 6.33.0-1.fc45
+                           kf6-baloo 6.32.0-1.fc45 -> 6.33.0-1.fc45
+                           kf6-baloo-file 6.32.0-1.fc45 -> 6.33.0-1.fc45
+                           kf6-baloo-libs 6.32.0-1.fc45 -> 6.33.0-1.fc45
+                           kf6-bluez-qt 6.32.0-1.fc45 -> 6.33.0-2.fc45
+                           kf6-breeze-icons 6.32.0-1.fc45 -> 6.33.0-1.fc45
+                           kf6-filesystem 6.32.0-1.fc45 -> 6.33.0-1.fc45
+                           kf6-frameworkintegration 6.32.0-1.fc45 -> 6.33.0-1.fc45
+                           kf6-frameworkintegration-libs 6.32.0-1.fc45 -> 6.33.0-1.fc45
+                           kf6-karchive 6.32.0-1.fc45 -> 6.33.0-1.fc45
+                           kf6-kauth 6.32.0-1.fc45 -> 6.33.0-1.fc45
+                           kf6-kbookmarks 6.32.0-1.fc45 -> 6.33.0-1.fc45
+                           kf6-kcalendarcore 6.32.0-2.fc45 -> 6.33.0-2.fc45
+                           kf6-kcmutils 6.32.0-1.fc45 -> 6.33.0-2.fc45
+                           kf6-kcodecs 6.32.0-1.fc45 -> 6.33.0-1.fc45
+                           kf6-kcolorscheme 6.32.0-1.fc45 -> 6.33.0-2.fc45
+                           kf6-kcompletion 6.32.0-1.fc45 -> 6.33.0-1.fc45
+                           kf6-kconfig 6.32.0-1.fc45 -> 6.33.0-1.fc45
+                           kf6-kconfigwidgets 6.32.0-1.fc45 -> 6.33.0-2.fc45
+                           kf6-kcontacts 6.32.0-1.fc45 -> 6.33.0-1.fc45
+                           kf6-kcoreaddons 6.32.0-1.fc45 -> 6.33.0-2.fc45
+                           kf6-kcrash 6.32.0-1.fc45 -> 6.33.0-1.fc45
+                           kf6-kdbusaddons 6.32.0-1.fc45 -> 6.33.0-2.fc45
+                           kf6-kdeclarative 6.32.0-1.fc45 -> 6.33.0-2.fc45
+                           kf6-kded 6.32.0-1.fc45 -> 6.33.0-1.fc45
+                           kf6-kdesu 6.32.0-1.fc45 -> 6.33.0-1.fc45
+                           kf6-kdnssd 6.32.0-1.fc45 -> 6.33.0-1.fc45
+                           kf6-kdoctools 6.32.0-1.fc45 -> 6.33.0-1.fc45
+                           kf6-kfilemetadata 6.32.0-1.fc45 -> 6.33.0-1.fc45
+                           kf6-kglobalaccel 6.32.0-1.fc45 -> 6.33.0-2.fc45
+                           kf6-kguiaddons 6.32.0-1.fc45 -> 6.33.0-2.fc45
+                           kf6-kholidays 6.32.0-1.fc45 -> 6.33.0-1.fc45
+                           kf6-ki18n 6.32.0-1.fc45 -> 6.33.0-1.fc45
+                           kf6-kiconthemes 6.32.0-1.fc45 -> 6.33.0-2.fc45
+                           kf6-kidletime 6.32.0-1.fc45 -> 6.33.0-1.fc45
+                           kf6-kidletime-x11 6.32.0-1.fc45 -> 6.33.0-1.fc45
+                           kf6-kimageformats 6.32.0-1.fc45 -> 6.33.0-1.fc45
+                           kf6-kio-core 6.32.0-1.fc45 -> 6.33.0-2.fc45
+                           kf6-kio-core-libs 6.32.0-1.fc45 -> 6.33.0-2.fc45
+                           kf6-kio-doc 6.32.0-1.fc45 -> 6.33.0-2.fc45
+                           kf6-kio-file-widgets 6.32.0-1.fc45 -> 6.33.0-2.fc45
+                           kf6-kio-gui 6.32.0-1.fc45 -> 6.33.0-2.fc45
+                           kf6-kio-widgets 6.32.0-1.fc45 -> 6.33.0-2.fc45
+                           kf6-kio-widgets-libs 6.32.0-1.fc45 -> 6.33.0-2.fc45
+                           kf6-kirigami 6.32.0-1.fc45 -> 6.33.0-2.fc45
+                           kf6-kirigami-addons 1.13.1-1.fc45 -> 1.16.1-2.fc45
+                           kf6-kitemmodels 6.32.0-1.fc45 -> 6.33.0-1.fc45
+                           kf6-kitemviews 6.32.0-1.fc45 -> 6.33.0-1.fc45
+                           kf6-kjobwidgets 6.32.0-1.fc45 -> 6.33.0-2.fc45
+                           kf6-knewstuff 6.32.0-1.fc45 -> 6.33.0-2.fc45
+                           kf6-knotifications 6.32.0-1.fc45 -> 6.33.0-2.fc45
+                           kf6-knotifyconfig 6.32.0-1.fc45 -> 6.33.0-1.fc45
+                           kf6-kpackage 6.32.0-1.fc45 -> 6.33.0-1.fc45
+                           kf6-kparts 6.32.0-1.fc45 -> 6.33.0-1.fc45
+                           kf6-kpeople 6.32.0-1.fc45 -> 6.33.0-1.fc45
+                           kf6-kpty 6.32.0-1.fc45 -> 6.33.0-1.fc45
+                           kf6-kquickcharts 6.32.0-1.fc45 -> 6.33.0-2.fc45
+                           kf6-krunner 6.32.0-1.fc45 -> 6.33.0-1.fc45
+                           kf6-kservice 6.32.0-1.fc45 -> 6.33.0-1.fc45
+                           kf6-kstatusnotifieritem 6.32.0-1.fc45 -> 6.33.0-2.fc45
+                           kf6-ksvg 6.32.0-1.fc45 -> 6.33.0-1.fc45
+                           kf6-ktexteditor 6.32.0-1.fc45 -> 6.33.0-1.fc45
+                           kf6-ktexttemplate 6.32.0-1.fc45 -> 6.33.0-1.fc45
+                           kf6-ktextwidgets 6.32.0-1.fc45 -> 6.33.0-1.fc45
+                           kf6-kunitconversion 6.32.0-1.fc45 -> 6.33.0-2.fc45
+                           kf6-kuserfeedback 6.32.0-1.fc45 -> 6.33.0-2.fc45
+                           kf6-kwallet 6.32.0-1.fc45 -> 6.33.0-1.fc45
+                           kf6-kwallet-libs 6.32.0-1.fc45 -> 6.33.0-1.fc45
+                           kf6-kwidgetsaddons 6.32.0-1.fc45 -> 6.33.0-2.fc45
+                           kf6-kwindowsystem 6.32.0-1.fc45 -> 6.33.0-2.fc45
+                           kf6-kxmlgui 6.32.0-1.fc45 -> 6.33.0-2.fc45
+                           kf6-modemmanager-qt 6.32.0-1.fc45 -> 6.33.0-1.fc45
+                           kf6-networkmanager-qt 6.32.0-1.fc45 -> 6.33.0-1.fc45
+                           kf6-prison 6.32.0-1.fc45 -> 6.33.0-1.fc45
+                           kf6-purpose 6.32.0-1.fc45 -> 6.33.0-2.fc45
+                           kf6-qqc2-desktop-style 6.32.0-1.fc45 -> 6.33.0-2.fc45
+                           kf6-solid 6.32.0-1.fc45 -> 6.33.0-1.fc45
+                           kf6-sonnet 6.32.0-1.fc45 -> 6.33.0-1.fc45
+                           kf6-sonnet-hunspell 6.32.0-1.fc45 -> 6.33.0-1.fc45
+                           kf6-syndication 6.32.0-1.fc45 -> 6.33.0-1.fc45
+                           kf6-syntax-highlighting 6.32.0-1.fc45 -> 6.33.0-1.fc45
+                           kfind 26.08.3-1.fc45 -> 26.12.0-1.fc45
+                           kglobalacceld 6.8.3-1.fc45 -> 6.8.4-2.fc45
+                           khelpcenter 1:26.08.3-1.fc45 -> 1:26.12.0-1.fc45
+                           kinfocenter 6.8.3-1.fc45 -> 6.8.4-2.fc45
+                           kio-admin 26.08.3-1.fc45 -> 26.12.0-1.fc45
+                           kio-extras 26.08.3-1.fc45 -> 26.12.0-1.fc45
+                           kio-gdrive 26.08.3-1.fc45 -> 26.12.0-1.fc45
+                           kjournald 26.08.3-1.fc45 -> 26.12.0-1.fc45
+                           kjournald-libs 26.08.3-1.fc45 -> 26.12.0-1.fc45
+                           kmenuedit 6.8.3-1.fc45 -> 6.8.4-1.fc45
+                           kmod-hid-tmff2 0.83^20261110git.7a1274d-1.fc45 -> 0.83^20261128git.de19c2c-1.fc45
+                           kmod-logitech-trueforce 0.43.1-1.fc45 -> 0.43.6-2.fc45
+                           kmod-nct6687d 1.0^20261115git.3e48610-2.fc45 -> 1.0^20261211git.834ff3a-2.fc45
+                           kmod-nvidia 3:580.196.07-1.fc45 -> 3:580.196.11-1.fc45
+                           kmod-openrazer 3.12.4-2.fc45 -> 3.12.5-1.fc45
+                           kmod-sc0710 0^20261113git.60753c5-1.fc45 -> 0^20261219git.b1f213c-1.fc45
+                           kmod-wl 6.30.223.271-63.fc45 -> 6.30.223.271-64.fc45
+                           kmscon 10.1.1-3.fc45 -> 10.1.3-3.fc45
+                           kmscon-freetype 10.1.1-3.fc45 -> 10.1.3-3.fc45
+                           knighttime 6.8.3-1.fc45 -> 6.8.4-1.fc45
+                           konsole 26.08.3-1.fc45 -> 26.12.0-1.fc45
+                           konsole-part 26.08.3-1.fc45 -> 26.12.0-1.fc45
+                           kpipewire 6.8.3-1.fc45 -> 6.8.4-2.fc45
+                           kpmcore 26.08.3-1.fc45 -> 26.12.0-1.fc45
+                           kquickimageeditor-qt6 0.7.0-2.fc45 -> 0.7.0-3.fc45
+                           krb5-libs 1.22.2-11.fc45 -> 1.22.3-1.fc45
+                           krb5-libs 1.22.2-11.fc45 -> 1.22.3-1.fc45
+                           krdc 26.08.3-1.fc45 -> 26.12.0-2.fc45
+                           krdc-libs 26.08.3-1.fc45 -> 26.12.0-2.fc45
+                           krdp 6.8.3-1.fc45 -> 6.8.4-2.fc45
+                           krdp-libs 6.8.3-1.fc45 -> 6.8.4-2.fc45
+                           krfb 26.08.3-1.fc45 -> 26.12.0-1.fc45
+                           krfb-libs 26.08.3-1.fc45 -> 26.12.0-1.fc45
+                           kscreen 1:6.8.3-1.fc45 -> 1:6.8.4-2.fc45
+                           kscreenlocker 6.8.3-1.fc45 -> 6.8.4-2.fc45
+                           ksshaskpass 6.8.3-1.fc45 -> 6.8.4-1.fc45
+                           ksystemstats 6.8.3-1.fc45 -> 6.8.4-1.fc45
+                           kunifiedpush 26.08.3-1.fc45 -> 26.12.0-1.fc45
+                           kwalletmanager5 26.08.3-1.fc45 -> 26.12.0-1.fc45
+                           kwayland 6.8.3-1.fc45 -> 6.8.4-2.fc45
+                           kwin 6.8.3-1.fc45 -> 6.8.4-3.fc45
+                           kwin-common 6.8.3-1.fc45 -> 6.8.4-3.fc45
+                           kwin-libs 6.8.3-1.fc45 -> 6.8.4-3.fc45
+                           kwrite 26.08.3-1.fc45 -> 26.12.0-1.fc45
+                           kwrited 6.8.3-1.fc45 -> 6.8.4-1.fc45
+                           langtable 0.0.71-2.fc45 -> 0.0.72-1.fc45
+                           layer-shell-qt 6.8.3-1.fc45 -> 6.8.4-2.fc45
+                           libXfont2 2.0.9-1.fc45 -> 2.0.10-1.fc45
+                           libavcodec 1:9.0.2-2.fc45 -> 1:9.0.3-1.fc45
+                           libavdevice 1:9.0.2-2.fc45 -> 1:9.0.3-1.fc45
+                           libavfilter 1:9.0.2-2.fc45 -> 1:9.0.3-1.fc45
+                           libavformat 1:9.0.2-2.fc45 -> 1:9.0.3-1.fc45
+                           libavutil 1:9.0.2-2.fc45 -> 1:9.0.3-1.fc45
+                           libcamera 0.7.2-5.fc45 -> 0.7.2-6.fc45
+                           libcamera-gstreamer 0.7.2-5.fc45 -> 0.7.2-6.fc45
+                           libcamera-ipa 0.7.2-5.fc45 -> 0.7.2-6.fc45
+                           libcamera-tools 0.7.2-5.fc45 -> 0.7.2-6.fc45
+                           libcap-ng 0.9.6-1.fc45 -> 1.0-1.fc45
+                           libcap-ng-python3 0.9.6-1.fc45 -> 1.0-1.fc45
+                           libcdio 2.3.0-2.fc45 -> 2.3.0-3.fc45
+                           libcloudproviders 0.4.1-1.fc45 -> 0.4.2-1.fc45
+                           libcloudproviders 0.4.1-1.fc45 -> 0.4.2-1.fc45
+                           libcupsfilters 1:2.2.1-8.fc45 -> 1:2.2.1^20261125.c13d9e8-3.fc45
+                           libcurl 8.21.0-9.fc45 -> 8.21.0-13.fc45
+                           libcurl 8.21.0-9.fc45 -> 8.21.0-13.fc45
+                           libdav1d 1.5.4-1.fc45 -> 1.5.5-1.fc45
+                           libdav1d 1.5.4-1.fc45 -> 1.5.5-1.fc45
+                           libdeflate 1.26-1.fc45 -> 1.27-1.fc45
+                           libdnf5 5.4.8.0-2.fc45 -> 5.4.10.0-1.fc45
+                           libdnf5-cli 5.4.8.0-2.fc45 -> 5.4.10.0-1.fc45
+                           libdnf5-plugin-expired-pgp-keys 5.4.8.0-2.fc45 -> 5.4.10.0-1.fc45
+                           libdnf5-plugin-systemd-inhibit 5.4.8.0-2.fc45 -> 5.4.10.0-1.fc45
+                           libertas-firmware 20261019-1.fc45 -> 20261124-1.fc45
+                           libfontenc 1.1.8-6.fc45 -> 1.1.10-1.fc45
+                           libgs 10.07.1-3.fc45 -> 10.07.1-5.fc45
+                           libheif 1.23.7-1.fc45 -> 1:1.23.7-1.fc45
+                           libheif 1.23.7-1.fc45 -> 1:1.23.7-1.fc45
+                           libinput 1.32.0-1.fc45 -> 1.33.1-1.fc45
+                           libinput-utils 1.32.0-1.fc45 -> 1.33.1-1.fc45
+                           libjxl 1:0.11.2-2.fc45 -> 1:0.11.2-3.fc45
+                           libjxl 1:0.11.2-2.fc45 -> 1:0.11.2-3.fc45
+                           libkcddb 26.08.3-1.fc45 -> 26.12.0-1.fc45
+                           libkcddb-doc 26.08.3-1.fc45 -> 26.12.0-1.fc45
+                           libkdcraw 26.08.3-1.fc45 -> 26.12.0-1.fc45
+                           libkexiv2-qt6 26.08.3-1.fc45 -> 26.12.0-1.fc45
+                           libkgapi 26.08.3-1.fc45 -> 26.12.0-1.fc45
+                           libkscreen 6.8.3-1.fc45 -> 6.8.4-2.fc45
+                           libksysguard 6.8.3-1.fc45 -> 6.8.4-2.fc45
+                           libksysguard-common 6.8.3-1.fc45 -> 6.8.4-2.fc45
+                           libkworkspace6 6.8.3-1.fc45 -> 6.8.4-2.fc45
+                           libldb 2:4.25.1-1.fc45 -> 2:4.25.3-1.fc45
+                           liblerc 4.3.0-1.fc45 -> 4.3.1-1.fc45
+                           liblerc 4.3.0-1.fc45 -> 4.3.1-1.fc45
+                           liblerc-devel 4.3.0-1.fc45 -> 4.3.1-1.fc45
+                           libnetapi 2:4.25.1-1.fc45 -> 2:4.25.3-1.fc45
+                           libnsl 2.44-2.fc45 -> 2.44-3.fc45
+                           libnsl 2.44-2.fc45 -> 2.44-3.fc45
+                           libnvidia-cfg 3:580.196.07-1.fc45 -> 3:580.196.11-1.fc45
+                           libnvidia-container-tools 1.20.2-1 -> 1.20.3-1
+                           libnvidia-container1 1.20.2-1 -> 1.20.3-1
+                           libnvidia-fbc 3:580.196.07-1.fc45 -> 3:580.196.11-1.fc45
+                           libnvidia-fbc 3:580.196.07-1.fc45 -> 3:580.196.11-1.fc45
+                           libnvidia-gpucomp 3:580.196.07-1.fc45 -> 3:580.196.11-1.fc45
+                           libnvidia-gpucomp 3:580.196.07-1.fc45 -> 3:580.196.11-1.fc45
+                           libnvidia-ml 3:580.196.07-1.fc45 -> 3:580.196.11-1.fc45
+                           libnvidia-ml 3:580.196.07-1.fc45 -> 3:580.196.11-1.fc45
+                           libpcap 14:1.10.7-1.fc45 -> 14:1.11.1-1.fc45
+                           libplasma 6.8.3-1.fc45 -> 6.8.4-2.fc45
+                           libppd 1:2.1.1-5.fc45 -> 1:2.1.1-6.fc45
+                           librepo 1.22.0-1.fc45 -> 1.22.1-1.fc45
+                           librsvg2 2.63.2-2.fc45 -> 2.63.4-1.fc45
+                           librsvg2 2.63.2-2.fc45 -> 2.63.4-1.fc45
+                           libsane-hpaio 3.26.6-1.fc45 -> 3.26.6-3.fc45
+                           libshaderc 2026.2-3.fc45 -> 2026.4-2.fc45
+                           libsmbclient 2:4.25.1-1.fc45 -> 2:4.25.3-1.fc45
+                           libsoup3 3.8.1-1.fc45 -> 3.8.2-2.fc45
+                           libsoup3 3.8.1-1.fc45 -> 3.8.2-2.fc45
+                           libstemmer 3.1.1-2.fc45 -> 3.2.1-1.fc45
+                           libstemmer 3.1.1-2.fc45 -> 3.2.1-1.fc45
+                           libswresample 1:9.0.2-2.fc45 -> 1:9.0.3-1.fc45
+                           libswscale 1:9.0.2-2.fc45 -> 1:9.0.3-1.fc45
+                           libtevent 0.17.2-2.fc45 -> 0.17.4-3.fc45
+                           libtextstyle 1.0-4.fc45 -> 1.0-6.fc45
+                           libtirpc 1.3.8-0.fc45 -> 1.3.8-0.rc1.fc45
+                           libtsm 4.8.0-1.fc45 -> 4.8.1-1.fc45
+                           libudisks2 2.11.2-1.fc45 -> 2.12.0-1.fc45
+                           liburing 2.13-3.fc45 -> 2.15-1.fc45
+                           libva-nvidia-driver 0.0.18-1.fc45 -> 0.0.19-1.fc45
+                           libwacom 2.19.0-2.fc45 -> 2.20.1-1.fc45
+                           libwacom-data 2.19.0-2.fc45 -> 2.20.1-1.fc45
+                           libwbclient 2:4.25.1-1.fc45 -> 2:4.25.3-1.fc45
+                           libwinpr 2:3.33.1-1.fc45 -> 2:3.34.2-1.fc45
+                           libzstd 1.5.7-6.fc45 -> 1.6.0-1.fc45
+                           libzstd 1.5.7-6.fc45 -> 1.6.0-1.fc45
+                           libzstd-devel 1.5.7-6.fc45 -> 1.6.0-1.fc45
+                           linux-firmware 20261019-1.fc45 -> 20261124-1.fc45
+                           linux-firmware-whence 20261019-1.fc45 -> 20261124-1.fc45
+                           llvm-filesystem 23.1.5-2.fc45 -> 23.1.8-2.fc45
+                           llvm-filesystem 23.1.5-2.fc45 -> 23.1.8-2.fc45
+                           llvm-libs 23.1.5-2.fc45 -> 23.1.8-2.fc45
+                           llvm-libs 23.1.5-2.fc45 -> 23.1.8-2.fc45
+                           logitech-trueforce 0.43.1-1.fc45 -> 0.43.6-2.fc45
+                           lutris 0.5.22-5.fc45 -> 0.5.23-2.fc45
+                           m17n-db 1.8.17-1.fc45 -> 1.8.20-1.fc45
+                           mariadb 3:12.3.2-101.fc45 -> 3:12.3.4-4.fc45
+                           mariadb-backup 3:12.3.2-101.fc45 -> 3:12.3.4-4.fc45
+                           mariadb-common 3:12.3.2-101.fc45 -> 3:12.3.4-4.fc45
+                           mariadb-connector-c 3.4.9-3.fc45 -> 3.4.12-1.fc45
+                           mariadb-connector-c-config 3.4.9-3.fc45 -> 3.4.12-1.fc45
+                           mariadb-cracklib-password-check 3:12.3.2-101.fc45 -> 3:12.3.4-4.fc45
+                           mariadb-errmsg 3:12.3.2-101.fc45 -> 3:12.3.4-4.fc45
+                           mariadb-gssapi-server 3:12.3.2-101.fc45 -> 3:12.3.4-4.fc45
+                           mariadb-server 3:12.3.2-101.fc45 -> 3:12.3.4-4.fc45
+                           mcelog 3:213-1.fc45 -> 3:214-1.fc45
+                           mdadm 4.6-2.fc45 -> 4.6-3.fc45
+                           mesa-dri-drivers 1:26.2.7-1.fc45 -> 1:26.3.2-1.fc45
+                           mesa-dri-drivers 1:26.2.7-1.fc45 -> 1:26.3.2-1.fc45
+                           mesa-filesystem 1:26.2.7-1.fc45 -> 1:26.3.2-1.fc45
+                           mesa-filesystem 1:26.2.7-1.fc45 -> 1:26.3.2-1.fc45
+                           mesa-libEGL 1:26.2.7-1.fc45 -> 1:26.3.2-1.fc45
+                           mesa-libEGL 1:26.2.7-1.fc45 -> 1:26.3.2-1.fc45
+                           mesa-libGL 1:26.2.7-1.fc45 -> 1:26.3.2-1.fc45
+                           mesa-libGL 1:26.2.7-1.fc45 -> 1:26.3.2-1.fc45
+                           mesa-libgbm 1:26.2.7-1.fc45 -> 1:26.3.2-1.fc45
+                           mesa-libgbm 1:26.2.7-1.fc45 -> 1:26.3.2-1.fc45
+                           mesa-vulkan-drivers 1:26.2.7-1.fc45 -> 1:26.3.2-1.fc45
+                           mesa-vulkan-drivers 1:26.2.7-1.fc45 -> 1:26.3.2-1.fc45
+                           msedit 1.2.0^1.e16b4ab-7.fc45 -> 1.2.0^1.e16b4ab-8.fc45
+                           mt7xxx-firmware 20261019-1.fc45 -> 20261124-1.fc45
+                           nct6687d 1.0^20261115git.3e48610-2.fc45 -> 1.0^20261211git.834ff3a-2.fc45
+                           nspr 4.39.0-10.fc45 -> 4.41.0-2.fc45
+                           nspr 4.39.0-10.fc45 -> 4.41.0-2.fc45
+                           nss 3.133.0-1.fc45 -> 3.135.0-1.fc45
+                           nss 3.133.0-1.fc45 -> 3.135.0-1.fc45
+                           nss-softokn 3.133.0-1.fc45 -> 3.135.0-1.fc45
+                           nss-softokn 3.133.0-1.fc45 -> 3.135.0-1.fc45
+                           nss-softokn-freebl 3.133.0-1.fc45 -> 3.135.0-1.fc45
+                           nss-softokn-freebl 3.133.0-1.fc45 -> 3.135.0-1.fc45
+                           nss-sysinit 3.133.0-1.fc45 -> 3.135.0-1.fc45
+                           nss-util 3.133.0-1.fc45 -> 3.135.0-1.fc45
+                           nss-util 3.133.0-1.fc45 -> 3.135.0-1.fc45
+                           ntsync-autoload 11.21-1.fc45 -> 11.23-1.fc45
+                           nvidia-container-toolkit 1.20.2-1 -> 1.20.3-1
+                           nvidia-container-toolkit-base 1.20.2-1 -> 1.20.3-1
+                           nvidia-driver 3:580.196.07-1.fc45 -> 3:580.196.11-1.fc45
+                           nvidia-driver-cuda 3:580.196.07-1.fc45 -> 3:580.196.11-1.fc45
+                           nvidia-driver-cuda-libs 3:580.196.07-1.fc45 -> 3:580.196.11-1.fc45
+                           nvidia-driver-cuda-libs 3:580.196.07-1.fc45 -> 3:580.196.11-1.fc45
+                           nvidia-driver-libs 3:580.196.07-1.fc45 -> 3:580.196.11-1.fc45
+                           nvidia-driver-libs 3:580.196.07-1.fc45 -> 3:580.196.11-1.fc45
+                           nvidia-kmod-common 3:580.196.07-1.fc45 -> 3:580.196.11-1.fc45
+                           nvidia-libXNVCtrl 3:580.196.07-1.fc45 -> 3:580.196.11-1.fc45
+                           nvidia-modprobe 3:580.196.07-1.fc45 -> 3:580.196.11-1.fc45
+                           nvidia-persistenced 3:580.196.07-1.fc45 -> 3:580.196.11-1.fc45
+                           nvidia-settings 3:580.196.07-1.fc45 -> 3:580.196.11-1.fc45
+                           nvtop 3.3.2-2.fc45 -> 3.4.0-1.fc45
+                           nxpwireless-firmware 20261019-1.fc45 -> 20261124-1.fc45
+                           ocean-sound-theme 6.8.3-1.fc45 -> 6.8.4-1.fc45
+                           open-vm-tools 13.1.0-9.fc45 -> 13.1.10-2.fc45
+                           open-vm-tools-desktop 13.1.0-9.fc45 -> 13.1.10-2.fc45
+                           openapv-libs 0.3.0.0-1.fc45 -> 1.1.3.0-1.fc45
+                           openrazer 3.12.4-2.fc45 -> 3.12.5-2.fc45
+                           openssh 10.5p1-1.fc45 -> 10.6p1-1.fc45
+                           openssh-askpass 10.5p1-1.fc45 -> 10.6p1-1.fc45
+                           openssh-clients 10.5p1-1.fc45 -> 10.6p1-1.fc45
+                           openssh-server 10.5p1-1.fc45 -> 10.6p1-1.fc45
+                           openssl 1:4.0.3-1.fc45 -> 1:4.0.4-1.fc45
+                           openssl-devel 1:4.0.3-1.fc45 -> 1:4.0.4-1.fc45
+                           openssl-libs 1:4.0.3-1.fc45 -> 1:4.0.4-1.fc45
+                           openssl-libs 1:4.0.3-1.fc45 -> 1:4.0.4-1.fc45
+                           openvpn 2.7.9-1.fc45 -> 2.7.10-1.fc45
+                           orca 51.1-1.fc45 -> 51.2-1.fc45
+                           os-prober 1.81-12.fc45 -> 1.81-13.fc45
+                           oxygen-cursor-themes 6.8.3-1.fc45 -> 6.8.4-2.fc45
+                           oxygen-icon-theme 1:6.32.0-1.fc45 -> 1:6.33.0-1.fc45
+                           oxygen-sounds 6.8.3-1.fc45 -> 6.8.4-1.fc45
+                           p11-kit 0.26.5-1.fc45 -> 0.26.6-1.fc45
+                           p11-kit 0.26.5-1.fc45 -> 0.26.6-1.fc45
+                           p11-kit-server 0.26.5-1.fc45 -> 0.26.6-1.fc45
+                           p11-kit-trust 0.26.5-1.fc45 -> 0.26.6-1.fc45
+                           pam-kwallet 6.8.3-1.fc45 -> 6.8.4-1.fc45
+                           pango 1.58.2-1.fc45 -> 1.58.3-1.fc45
+                           pango 1.58.2-1.fc45 -> 1.58.3-1.fc45
+                           paps 0.8.0-19.fc45 -> 0.8.0-20.fc45
+                           passt 0^20261002.gcba3570-1.fc45 -> 0^20261204.ga39d958-1.fc45
+                           passt-selinux 0^20261002.gcba3570-1.fc45 -> 0^20261204.ga39d958-1.fc45
+                           pcsc-lite 2.5.2-1.fc45 -> 2.5.5-1.fc45
+                           pcsc-lite-libs 2.5.2-1.fc45 -> 2.5.5-1.fc45
+                           perl-Data-Dump 1.25-15.fc45 -> 1.26-1.fc45
+                           perl-File-Path 2.18-527.fc45 -> 2.23-1.fc45
+                           perl-HTML-Parser 3.86-1.fc45 -> 3.87-1.fc45
+                           perl-TimeDate 1:2.35-2.fc45 -> 1:2.38-1.fc45
+                           perl-libnet 3.16-1.fc45 -> 3.18-1.fc45
+                           pipewire 1.6.11-1.fc45 -> 1.6.12-1.fc45
+                           pipewire-alsa 1.6.11-1.fc45 -> 1.6.12-1.fc45
+                           pipewire-gstreamer 1.6.11-1.fc45 -> 1.6.12-1.fc45
+                           pipewire-jack-audio-connection-kit 1.6.11-1.fc45 -> 1.6.12-1.fc45
+                           pipewire-jack-audio-connection-kit-libs 1.6.11-1.fc45 -> 1.6.12-1.fc45
+                           pipewire-libs 1.6.11-1.fc45 -> 1.6.12-1.fc45
+                           pipewire-libs 1.6.11-1.fc45 -> 1.6.12-1.fc45
+                           pipewire-libs-extra 1.6.9-1.fc45 -> 1.6.11-2.fc45
+                           pipewire-module-filter-chain-sofa 1.6.11-1.fc45 -> 1.6.12-1.fc45
+                           pipewire-plugin-libcamera 1.6.11-1.fc45 -> 1.6.12-1.fc45
+                           pipewire-pulseaudio 1.6.11-1.fc45 -> 1.6.12-1.fc45
+                           pipewire-utils 1.6.11-1.fc45 -> 1.6.12-1.fc45
+                           plasma-activities 6.8.3-1.fc45 -> 6.8.4-1.fc45
+                           plasma-activities-stats 6.8.3-1.fc45 -> 6.8.4-1.fc45
+                           plasma-breeze 6.8.3-1.fc45 -> 6.8.4-1.fc45
+                           plasma-breeze-common 6.8.3-1.fc45 -> 6.8.4-1.fc45
+                           plasma-breeze-qt6 6.8.3-1.fc45 -> 6.8.4-1.fc45
+                           plasma-browser-integration 6.8.3-1.fc45 -> 6.8.4-1.fc45
+                           plasma-desktop 6.8.3-1.fc45 -> 6.8.4-2.fc45
+                           plasma-desktop-doc 6.8.3-1.fc45 -> 6.8.4-2.fc45
+                           plasma-disks 6.8.3-1.fc45 -> 6.8.4-1.fc45
+                           plasma-integration 6.8.3-1.fc45 -> 6.8.4-2.fc45
+                           plasma-keyboard 1:6.8.3-1.fc45 -> 1:6.8.4-2.fc45
+                           plasma-login-manager 6.8.3-1.fc45 -> 6.8.4-2.fc45
+                           plasma-lookandfeel-fedora 6.8.3-1.fc45 -> 6.8.4-2.fc45
+                           plasma-milou 6.8.3-1.fc45 -> 6.8.4-2.fc45
+                           plasma-nm 6.8.3-1.fc45 -> 6.8.4-2.fc45
+                           plasma-nm-openconnect 6.8.3-1.fc45 -> 6.8.4-2.fc45
+                           plasma-nm-openvpn 6.8.3-1.fc45 -> 6.8.4-2.fc45
+                           plasma-oxygen 6.8.3-1.fc45 -> 6.8.4-2.fc45
+                           plasma-oxygen-qt6 6.8.3-1.fc45 -> 6.8.4-2.fc45
+                           plasma-pa 6.8.3-1.fc45 -> 6.8.4-2.fc45
+                           plasma-print-manager 6.8.3-1.fc45 -> 6.8.4-3.fc45
+                           plasma-print-manager-libs 6.8.3-1.fc45 -> 6.8.4-3.fc45
+                           plasma-systemmonitor 6.8.3-1.fc45 -> 6.8.4-2.fc45
+                           plasma-systemsettings 6.8.3-1.fc45 -> 6.8.4-2.fc45
+                           plasma-thunderbolt 6.8.3-1.fc45 -> 6.8.4-1.fc45
+                           plasma-union 6.8.3-1.fc45 -> 6.8.4-2.fc45
+                           plasma-vault 6.8.3-1.fc45 -> 6.8.4-1.fc45
+                           plasma-workspace 6.8.3-1.fc45 -> 6.8.4-2.fc45
+                           plasma-workspace-common 6.8.3-1.fc45 -> 6.8.4-2.fc45
+                           plasma-workspace-libs 6.8.3-1.fc45 -> 6.8.4-2.fc45
+                           plasma-workspace-wallpapers 6.8.3-1.fc45 -> 6.8.4-1.fc45
+                           plasma5support 6.8.3-1.fc45 -> 6.8.4-2.fc45
+                           podman 5:6.1.3-1.fc45 -> 5:6.2.1-1.fc45
+                           polkit-kde 6.8.3-1.fc45 -> 6.8.4-1.fc45
+                           powerdevil 6.8.3-1.fc45 -> 6.8.4-2.fc45
+                           printer-driver-brlaser 6.2.8-1.fc45 -> 6.2.8-2.fc45
+                           ptouch-driver 1.7.1-4.fc45 -> 1.7.1-5.fc45
+                           publicsuffix-list-dafsa 20260624-2.fc45 -> 20261213-1.fc45
+                           python-unversioned-command 3.15.2-1.fc45 -> 3.15.3-1.fc45
+                           python3 3.15.2-1.fc45 -> 3.15.3-1.fc45
+                           python3-anyio 4.15.1-2.fc45 -> 4.16.0-1.fc45
+                           python3-audit 4.2.1-2.fc45 -> 4.2.2-2.fc45
+                           python3-boto3 1.43.127-1.fc45 -> 1.44.4-1.fc45
+                           python3-botocore 1.43.127-1.fc45 -> 1.44.4-1.fc45
+                           python3-cups 2.0.4-11.fc45 -> 2.0.4-12.fc45
+                           python3-langtable 0.0.71-2.fc45 -> 0.0.72-1.fc45
+                           python3-libs 3.15.2-1.fc45 -> 3.15.3-1.fc45
+                           python3-linux-procfs 0.7.4-5.fc45 -> 0.7.4-6.fc45
+                           python3-perf 7.3.4-300.fc45 -> 7.3.9-300.fc45
+                           python3-pillow 12.3.0-7.fc45 -> 12.3.0-8.fc45
+                           python3-protobuf 7.36.2-1.fc45 -> 7.37.1-1.fc45
+                           python3-pydantic 2.13.5-1.fc45 -> 2.13.5-4.fc45
+                           python3-pydantic-core 2.46.5-7.fc45 -> 2.46.5-8.fc45
+                           python3-soupsieve 2.8.3-4.fc45 -> 4.1.5-1.fc45
+                           python3-urllib3 2.8.0-3.fc45 -> 2.8.1-1.fc45
+                           python3-urllib3+socks 2.8.0-3.fc45 -> 2.8.1-1.fc45
+                           python3-xapps-overrides 3.4.0-1.fc45 -> 3.4.5-1.fc45
+                           qcom-wwan-firmware 20261019-1.fc45 -> 20261124-1.fc45
+                           qcoro-qt6 0.12.0-7.fc45 -> 0.12.0-8.fc45
+                           qqc2-breeze-style 6.8.3-1.fc45 -> 6.8.4-2.fc45
+                           qt6-controllable 0.2.1-1.fc45 -> 0.4.0-2.fc45
+                           qt6-filesystem 6.11.2-1.fc45 -> 6.12.1-1.fc45
+                           qt6-qt5compat 6.11.2-1.fc45 -> 6.12.1-1.fc45
+                           qt6-qtbase 6.11.2-3.fc45 -> 6.12.1-1.fc45
+                           qt6-qtbase-common 6.11.2-3.fc45 -> 6.12.1-1.fc45
+                           qt6-qtbase-gui 6.11.2-3.fc45 -> 6.12.1-1.fc45
+                           qt6-qtbase-mysql 6.11.2-3.fc45 -> 6.12.1-1.fc45
+                           qt6-qtconnectivity 6.11.2-1.fc45 -> 6.12.1-1.fc45
+                           qt6-qtdeclarative 6.11.2-3.fc45 -> 6.12.1-1.fc45
+                           qt6-qtgraphs 6.11.2-1.fc45 -> 6.12.1-1.fc45
+                           qt6-qtimageformats 6.11.2-1.fc45 -> 6.12.1-2.fc45
+                           qt6-qtlocation 6.11.2-1.fc45 -> 6.12.1-1.fc45
+                           qt6-qtmultimedia 6.11.2-2.fc45 -> 6.12.1-1.fc45
+                           qt6-qtpdf 6.11.2-4.fc45 -> 6.140.1-1.fc45
+                           qt6-qtpositioning 6.11.2-1.fc45 -> 6.12.1-1.fc45
+                           qt6-qtquick3d 6.11.2-1.fc45 -> 6.12.1-1.fc45
+                           qt6-qtquicktimeline 6.11.2-1.fc45 -> 6.12.1-1.fc45
+                           qt6-qtserialport 6.11.2-1.fc45 -> 6.12.1-1.fc45
+                           qt6-qtshadertools 6.11.2-1.fc45 -> 6.12.1-1.fc45
+                           qt6-qtspeech 6.11.2-1.fc45 -> 6.12.1-1.fc45
+                           qt6-qtspeech-flite 6.11.2-1.fc45 -> 6.12.1-1.fc45
+                           qt6-qtspeech-speechd 6.11.2-1.fc45 -> 6.12.1-1.fc45
+                           qt6-qtsvg 6.11.2-1.fc45 -> 6.12.1-1.fc45
+                           qt6-qttools 6.11.2-2.fc45 -> 6.12.1-1.fc45
+                           qt6-qttools-common 6.11.2-2.fc45 -> 6.12.1-1.fc45
+                           qt6-qttranslations 6.11.2-1.fc45 -> 6.12.1-1.fc45
+                           qt6-qtvirtualkeyboard 6.11.2-1.fc45 -> 6.12.1-1.fc45
+                           qt6-qtwayland 6.11.2-1.fc45 -> 6.12.1-1.fc45
+                           qt6-qtwebchannel 6.11.2-1.fc45 -> 6.12.1-1.fc45
+                           qt6-qtwebengine 6.11.2-4.fc45 -> 6.140.1-1.fc45
+                           qt6-qtwebsockets 6.11.2-1.fc45 -> 6.12.1-1.fc45
+                           qt6-qtwebview 6.11.2-1.fc45 -> 6.12.1-1.fc45
+                           rar 1:7.23-1.fc45 -> 1:7.30-1.fc45
+                           re2 2:20251105-19.fc45 -> 2:20261208-1.fc45
+                           realtek-firmware 20261019-1.fc45 -> 20261124-1.fc45
+                           redhat-systemd-presets 102-3.fc45 -> 102-4.fc45
+                           redhat-systemd-presets-common 102-3.fc45 -> 102-4.fc45
+                           redhat-systemd-presets-desktop 102-3.fc45 -> 102-4.fc45
+                           redhat-systemd-presets-desktop-atomic 102-3.fc45 -> 102-4.fc45
+                           rpm-sequoia 1.10.3-1.fc45 -> 1.10.3-2.fc45
+                           samba 2:4.25.1-1.fc45 -> 2:4.25.3-1.fc45
+                           samba-client 2:4.25.1-1.fc45 -> 2:4.25.3-1.fc45
+                           samba-client-libs 2:4.25.1-1.fc45 -> 2:4.25.3-1.fc45
+                           samba-common 2:4.25.1-1.fc45 -> 2:4.25.3-1.fc45
+                           samba-common-tools 2:4.25.1-1.fc45 -> 2:4.25.3-1.fc45
+                           samba-core-libs 2:4.25.1-1.fc45 -> 2:4.25.3-1.fc45
+                           samba-dcerpc 2:4.25.1-1.fc45 -> 2:4.25.3-1.fc45
+                           samba-ldb-ldap-modules 2:4.25.1-1.fc45 -> 2:4.25.3-1.fc45
+                           samba-libs 2:4.25.1-1.fc45 -> 2:4.25.3-1.fc45
+                           samba-ndr-libs 2:4.25.1-1.fc45 -> 2:4.25.3-1.fc45
+                           samba-usershares 2:4.25.1-1.fc45 -> 2:4.25.3-1.fc45
+                           sbsigntools 0.9.5-16.fc45 -> 0.9.5-17.fc45
+                           sc0710 0^20261113git.60753c5-1.fc45 -> 0^20261219git.b1f213c-1.fc45
+                           scx-scheds 1.1.4-1.fc45 -> 1.1.5-1.fc45
+                           scx-tools 1.1.3-1.fc45 -> 1.2.0-1.fc45
+                           sdl2-compat 2.32.74-1.fc45 -> 2.32.76-1.fc45
+                           selinux-policy 45.24-1.fc45 -> 45.33-1.fc45
+                           selinux-policy-targeted 45.24-1.fc45 -> 45.33-1.fc45
+                           shadow-utils 2:4.20.0-2.fc45 -> 2:4.20.5-1.fc45
+                           shadow-utils-subid 2:4.20.0-2.fc45 -> 2:4.20.5-1.fc45
+                           signon-kwallet-extension 26.08.3-1.fc45 -> 26.12.0-1.fc45
+                           skopeo 1:1.24.1-1.fc45 -> 1:1.25.1-2.fc45
+                           spectacle 1:6.8.3-1.fc45 -> 1:6.8.4-2.fc45
+                           spirv-llvm-translator22 22.0.0-1.fc45 -> 22.1.8-1.fc45
+                           spirv-tools-libs 2026.2-3.fc45 -> 2026.4-1.fc45
+                           spirv-tools-libs 2026.2-3.fc45 -> 2026.4-1.fc45
+                           splix 2.0.1-7.fc45 -> 2.0.1-10.fc45
+                           sqlite-libs 3.53.4-1.fc45 -> 3.54.1-2.fc45
+                           sqlite-libs 3.53.4-1.fc45 -> 3.54.1-2.fc45
+                           sso-mib-libs 0.9.0-4.fc45 -> 0.11.0-1.fc45
+                           steamdeck-kde-presets-desktop 0.0.git.7236.6084f58a.dirty.3lwg8z-1.fc45 -> 0.0.git.9106.504b9fe9-1.fc45
+                           stress-ng 0.22.01-1.fc45 -> 0.22.02-1.fc45
+                           sudo 1.9.17-18.p2.fc45 -> 1.9.17-19.p2.fc45
+                           system-config-printer-libs 1.5.18-20.fc45 -> 1.5.18-21.fc45
+                           system-config-printer-udev 1.5.18-20.fc45 -> 1.5.18-21.fc45
+                           systemd 262.1-1.fc45 -> 262.2-1.fc45
+                           systemd-container 262.1-1.fc45 -> 262.2-1.fc45
+                           systemd-import-keys 262.1-1.fc45 -> 262.2-1.fc45
+                           systemd-libs 262.1-1.fc45 -> 262.2-1.fc45
+                           systemd-libs 262.1-1.fc45 -> 262.2-1.fc45
+                           systemd-networkd 262.1-1.fc45 -> 262.2-1.fc45
+                           systemd-oomd-defaults 262.1-1.fc45 -> 262.2-1.fc45
+                           systemd-pam 262.1-1.fc45 -> 262.2-1.fc45
+                           systemd-resolved 262.1-1.fc45 -> 262.2-1.fc45
+                           systemd-shared 262.1-1.fc45 -> 262.2-1.fc45
+                           systemd-sysusers 262.1-1.fc45 -> 262.2-1.fc45
+                           systemd-udev 262.1-1.fc45 -> 262.2-1.fc45
+                           taglib 2.3-4.fc45 -> 2.3.2-3.fc45
+                           tailscale 1.104.7-1 -> 1.106.6-1
+                           tcpdump 14:4.99.6-5.fc45 -> 14:4.99.7-1.fc45
+                           terra-gamescope 1:3.17.0^1-1.fc45 -> 1:3.17.2^1-1.fc45
+                           terra-gamescope-libs 1:3.17.0^1-1.fc45 -> 1:3.17.2^1-1.fc45
+                           terra-gamescope-libs 1:3.17.0^1-1.fc45 -> 1:3.17.2^1-1.fc45
+                           tesseract-common 5.5.4-1.fc45 -> 5.5.5-1.fc45
+                           tesseract-devel 5.5.4-1.fc45 -> 5.5.5-1.fc45
+                           tesseract-libs 5.5.4-1.fc45 -> 5.5.5-1.fc45
+                           tiwilink-firmware 20261019-1.fc45 -> 20261124-1.fc45
+                           tpm2-tss 4.2.2-1.fc45 -> 4.2.3-1.fc45
+                           tpm2-tss-fapi 4.2.2-1.fc45 -> 4.2.3-1.fc45
+                           tuned 2.28.0-1.fc45 -> 2.29.0-1.fc45
+                           tuned-ppd 2.28.0-1.fc45 -> 2.29.0-1.fc45
+                           udisks2 2.11.2-1.fc45 -> 2.12.0-1.fc45
+                           umu-launcher 1.4.4-1.fc45 -> 1.4.4-2.fc45
+                           unbound-anchor 1.26.2-2.fc45 -> 1.26.3-1.fc45
+                           unbound-libs 1.26.2-2.fc45 -> 1.26.3-1.fc45
+                           upower 1.91.5-1.fc45 -> 1.91.6-1.fc45
+                           upower-libs 1.91.5-1.fc45 -> 1.91.6-1.fc45
+                           uresourced 0.5.4-6.fc45 -> 0.5.6-1.fc45
+                           uupd 1.5.7-2.fc45 -> 1.5.10-1.fc45
+                           vim-common 2:9.2.1302-2.fc45 -> 2:9.2.1514-1.fc45
+                           vim-data 2:9.2.1302-2.fc45 -> 2:9.2.1514-1.fc45
+                           vim-enhanced 2:9.2.1302-2.fc45 -> 2:9.2.1514-1.fc45
+                           vim-filesystem 2:9.2.1302-2.fc45 -> 2:9.2.1514-1.fc45
+                           vim-minimal 2:9.2.1302-2.fc45 -> 2:9.2.1514-1.fc45
+                           vlc-plugin-pipewire 3-8.fc45 -> 4-1.fc45
+                           vulkan-loader 1.4.350.0-2.fc45 -> 1.4.363.0-1.fc45
+                           vulkan-loader 1.4.350.0-2.fc45 -> 1.4.363.0-1.fc45
+                           vulkan-tools 1.4.350.0-2.fc45 -> 1.4.363.0-1.fc45
+                           vvdec-libs 3.2.1-1.fc45 -> 3.3.0-1.fc45
+                           webkit2gtk4.1 2.54.2-1.fc45 -> 2.54.5-1.fc45
+                           webkitgtk6.0 2.54.2-1.fc45 -> 2.54.5-1.fc45
+                           which 2.25-2.fc45 -> 2.26-1.fc45
+                           wpa_supplicant 1:2.11-13.fc45 -> 1:2.12.1-1.fc45
+                           xapp-symbolic-icons 1.1.0-2.fc45 -> 1.1.2-1.fc45
+                           xapps 3.4.0-1.fc45 -> 3.4.5-1.fc45
+                           xdg-desktop-portal 1.22.1-2.fc45 -> 1.22.2-1.fc45
+                           xdg-desktop-portal-kde 6.8.3-1.fc45 -> 6.8.4-2.fc45
+                           xdg-terminal-exec 0.14.3-1.fc45 -> 0.14.4-1.fc45
+                           xsettingsd 1.0.2-14.fc45 -> 1.0.4-1.fc45
+                           xxd 2:9.2.1302-2.fc45 -> 2:9.2.1514-1.fc45
+                           zstd 1.5.7-6.fc45 -> 1.6.0-1.fc45
+                  Removed: R-srpm-macros-1.3.7-3.fc45.noarch
+                           add-determinism-0.7.3-3.fc45.x86_64
+                           annobin-docs-13.28-1.fc45.noarch
+                           annobin-plugin-gcc-13.28-1.fc45.x86_64
+                           ansible-srpm-macros-1-22.fc45.noarch
+                           bazzite-portal-0.2.6-1.fc45.noarch
+                           build-reproducibility-srpm-macros-0.7.3-3.fc45.noarch
+                           cmake-srpm-macros-4.3.0-7.fc45.noarch
+                           distribution-gpg-keys-1.123-1.fc45.noarch
+                           dwz-0.17-3.fc45.x86_64
+                           efi-srpm-macros-6-9.fc45.noarch
+                           erlang-srpm-macros-0.4.2-1.fc45.noarch
+                           fedora-bookmarks-28-37.fc45.noarch
+                           fedora-chromium-config-3.0-10.fc45.noarch
+                           fedora-chromium-config-kde-3.0-10.fc45.noarch
+                           fedora-logos-42.0.1-6.fc45.noarch
+                           fedora-workstation-backgrounds-1.6-10.fc45.noarch
+                           filesystem-srpm-macros-3.18-59.fc45.noarch
+                           fonts-srpm-macros-1:5.0.0-4.fc45.noarch
+                           forge-srpm-macros-0.4.0-5.fc45.noarch
+                           fpc-srpm-macros-1.3-17.fc45.noarch
+                           gap-srpm-macros-2-3.fc45.noarch
+                           gcc-c++-16.2.1-3.fc45.x86_64
+                           gcc-plugin-annobin-16.2.1-3.fc45.x86_64
+                           ghc-srpm-macros-1.10-2.fc45.noarch
+                           glibc-gconv-extra-2.44-2.fc45.i686
+                           gnat-srpm-macros-7-3.fc45.noarch
+                           gnome-srpm-macros-1.0-2.fc45.noarch
+                           go-srpm-macros-3.8.0-3.fc45.noarch
+                           gpgverify-2.2-5.fc45.noarch
+                           graphviz-libs-15.1.1-2.fc45.x86_64
+                           hid-fanatecff-0.2.3^20261107git.136cb2d-1.fc45.noarch
+                           hid-fanatecff-akmod-modules-0.2.3^20261107git.136cb2d-1.fc45.noarch
+                           java-srpm-macros-1-9.fc45.noarch
+                           kernel-srpm-macros-1.0-30.fc45.noarch
+                           kmod-hid-fanatecff-0.2.3^20261107git.136cb2d-1.fc45.x86_64
+                           libdb-5.3.28-68.fc45.x86_64
+                           libstdc++-devel-16.2.1-3.fc45.x86_64
+                           linkdupes-0.7.3-3.fc45.x86_64
+                           lua-srpm-macros-1-18.fc45.noarch
+                           meson-srpm-macros-1.12.1-2.fc45.noarch
+                           mozilla-filesystem-1.9-39.fc45.x86_64
+                           mozilla-openh264-1:2.6.0-1.fc45.x86_64
+                           ncurses-term-6.6-3.fc45.noarch
+                           ocaml-srpm-macros-11-4.fc45.noarch
+                           openblas-srpm-macros-2-22.fc45.noarch
+                           package-notes-srpm-macros-0.20-2.fc45.noarch
+                           perl-4:5.44.0-527.fc45.x86_64
+                           perl-Algorithm-Diff-1.2010-16.fc45.noarch
+                           perl-Archive-Tar-3.14-1.fc45.noarch
+                           perl-Archive-Zip-1.68-19.fc45.noarch
+                           perl-Attribute-Handlers-1.03-527.fc45.noarch
+                           perl-AutoSplit-5.74-527.fc45.noarch
+                           perl-Benchmark-1.27-527.fc45.noarch
+                           perl-CPAN-2.41-1.fc45.noarch
+                           perl-CPAN-Meta-2.150015-1.fc45.noarch
+                           perl-CPAN-Meta-Requirements-2.145-4.fc45.noarch
+                           perl-CPAN-Meta-YAML-0.020-528.fc45.noarch
+                           perl-Compress-Bzip2-2.28-27.fc45.x86_64
+                           perl-Compress-Raw-Lzma-2.221-4.fc45.x86_64
+                           perl-Config-Extensions-0.03-527.fc45.noarch
+                           perl-Config-Perl-V-0.40-1.fc45.noarch
+                           perl-DBM_Filter-0.07-527.fc45.noarch
+                           perl-DB_File-1.861-1.fc45.x86_64
+                           perl-Data-OptList-0.115-1.fc45.noarch
+                           perl-Data-Section-0.200008-10.fc45.noarch
+                           perl-Devel-PPPort-3.73-527.fc45.x86_64
+                           perl-Devel-Peek-1.36-527.fc45.x86_64
+                           perl-Devel-SelfStubber-1.06-527.fc45.noarch
+                           perl-Devel-Size-0.87-3.fc45.x86_64
+                           perl-DirHandle-1.05-527.fc45.noarch
+                           perl-Dumpvalue-2.27-527.fc45.noarch
+                           perl-Encode-devel-4:3.24-527.fc45.x86_64
+                           perl-English-1.12-527.fc45.noarch
+                           perl-Env-1.06-527.fc45.noarch
+                           perl-ExtUtils-CBuilder-1:0.280243-527.fc45.noarch
+                           perl-ExtUtils-Command-2:7.78-527.fc45.noarch
+                           perl-ExtUtils-Constant-0.25-527.fc45.noarch
+                           perl-ExtUtils-Embed-1.35-527.fc45.noarch
+                           perl-ExtUtils-Install-2.22-527.fc45.noarch
+                           perl-ExtUtils-MM-Utils-2:7.78-527.fc45.noarch
+                           perl-ExtUtils-MakeMaker-2:7.78-527.fc45.noarch
+                           perl-ExtUtils-Manifest-1:1.75-527.fc45.noarch
+                           perl-ExtUtils-Miniperl-1.15-527.fc45.noarch
+                           perl-ExtUtils-ParseXS-1:3.64-1.fc45.noarch
+                           perl-File-Compare-1.100.800-527.fc45.noarch
+                           perl-File-DosGlob-1.12-527.fc45.x86_64
+                           perl-File-Fetch-1.08-527.fc45.noarch
+                           perl-File-Find-1.44-527.fc45.noarch
+                           perl-File-HomeDir-1.006-17.fc45.noarch
+                           perl-File-Which-1.27-16.fc45.noarch
+                           perl-FileCache-1.10-527.fc45.noarch
+                           perl-Filter-2:1.65-527.fc45.x86_64
+                           perl-Filter-Simple-0.97-527.fc45.noarch
+                           perl-FindBin-1.54-527.fc45.noarch
+                           perl-GDBM_File-1:1.24-527.fc45.x86_64
+                           perl-Hash-Util-0.32-527.fc45.x86_64
+                           perl-Hash-Util-FieldHash-1.27-527.fc45.x86_64
+                           perl-I18N-Collate-1.02-527.fc45.noarch
+                           perl-I18N-LangTags-0.45-527.fc45.noarch
+                           perl-IO-Compress-Lzma-2.217-2.fc45.noarch
+                           perl-IO-Zlib-1:1.15-527.fc45.noarch
+                           perl-IPC-Cmd-2:1.04-527.fc45.noarch
+                           perl-IPC-SysV-2.09-527.fc45.x86_64
+                           perl-JSON-PP-1:4.18-3.fc45.noarch
+                           perl-Locale-Maketext-1.33-527.fc45.noarch
+                           perl-Locale-Maketext-Simple-1:0.21-527.fc45.noarch
+                           perl-MRO-Compat-0.15-14.fc45.noarch
+                           perl-Math-BigInt-1:2.0050.03-527.fc45.noarch
+                           perl-Math-BigInt-FastCalc-0.502.000-527.fc45.x86_64
+                           perl-Math-Complex-1.63-527.fc45.noarch
+                           perl-Memoize-1.17-527.fc45.noarch
+                           perl-Module-Build-2:0.42.34-11.fc45.noarch
+                           perl-Module-CoreList-1:5.20261022-1.fc45.noarch
+                           perl-Module-CoreList-tools-1:5.20261022-1.fc45.noarch
+                           perl-Module-Load-Conditional-0.74-527.fc45.noarch
+                           perl-Module-Loaded-1:0.08-527.fc45.noarch
+                           perl-Module-Metadata-1.000040-1.fc45.noarch
+                           perl-Module-Signature-0.96-2.fc45.noarch
+                           perl-NEXT-0.69-527.fc45.noarch
+                           perl-Net-1.04-527.fc45.noarch
+                           perl-Net-Ping-2.77-527.fc45.noarch
+                           perl-ODBM_File-1.20-527.fc45.x86_64
+                           perl-Opcode-1.71-527.fc45.x86_64
+                           perl-Package-Generator-1.106-36.fc45.noarch
+                           perl-Params-Check-1:0.38-527.fc45.noarch
+                           perl-Params-SomeUtil-1.12-1.fc45.x86_64
+                           perl-Perl-OSType-1.010-527.fc45.noarch
+                           perl-PerlIO-via-QuotedPrint-0.10-527.fc45.noarch
+                           perl-Pod-Checker-4:1.77-527.fc45.noarch
+                           perl-Pod-Functions-1.14-527.fc45.noarch
+                           perl-Pod-Html-1.36-527.fc45.noarch
+                           perl-Safe-2.47-527.fc45.noarch
+                           perl-Search-Dict-1.08-527.fc45.noarch
+                           perl-SelfLoader-1.29-527.fc45.noarch
+                           perl-Software-License-0.104007-4.fc45.noarch
+                           perl-Sub-Exporter-0.992-1.fc45.noarch
+                           perl-Sub-Install-0.929-10.fc45.noarch
+                           perl-Sys-Hostname-1.25-527.fc45.x86_64
+                           perl-Sys-Syslog-0.36-528.fc45.x86_64
+                           perl-Term-Complete-1.403-527.fc45.noarch
+                           perl-Term-Table-0.028-527.fc45.noarch
+                           perl-Test-1.31-527.fc45.noarch
+                           perl-Test-Harness-1:3.52-528.fc45.noarch
+                           perl-Test-Simple-3:1.302225-1.fc45.noarch
+                           perl-Text-Abbrev-1.02-527.fc45.noarch
+                           perl-Text-Balanced-2.07-527.fc45.noarch
+                           perl-Text-Diff-1.45-26.fc45.noarch
+                           perl-Text-Glob-0.11-28.fc45.noarch
+                           perl-Text-Template-1.61-10.fc45.noarch
+                           perl-Thread-3.06-527.fc45.noarch
+                           perl-Thread-Queue-3.14-527.fc45.noarch
+                           perl-Thread-Semaphore-2.13-527.fc45.noarch
+                           perl-Tie-4.6-527.fc45.noarch
+                           perl-Tie-File-1.10-527.fc45.noarch
+                           perl-Tie-Memoize-1.1-527.fc45.noarch
+                           perl-Tie-RefHash-1.41-527.fc45.noarch
+                           perl-Time-1.04-527.fc45.noarch
+                           perl-Time-Piece-1.4100-527.fc45.x86_64
+                           perl-Unicode-Collate-1.31-527.fc45.x86_64
+                           perl-Unicode-UCD-0.83-527.fc45.noarch
+                           perl-User-pwent-1.05-527.fc45.noarch
+                           perl-autodie-2.37-527.fc45.noarch
+                           perl-autouse-1.11-527.fc45.noarch
+                           perl-bignum-0.67-528.fc45.noarch
+                           perl-blib-1.07-527.fc45.noarch
+                           perl-debugger-1.60-527.fc45.noarch
+                           perl-deprecate-0.04-527.fc45.noarch
+                           perl-devel-4:5.44.0-527.fc45.x86_64
+                           perl-diagnostics-1.40-527.fc45.noarch
+                           perl-doc-5.44.0-527.fc45.noarch
+                           perl-encoding-4:3.00-527.fc45.x86_64
+                           perl-encoding-warnings-0.14-527.fc45.noarch
+                           perl-experimental-0.036-527.fc45.noarch
+                           perl-fields-2.27-527.fc45.noarch
+                           perl-filetest-1.03-527.fc45.noarch
+                           perl-inc-latest-2:0.500-33.fc45.noarch
+                           perl-less-0.03-527.fc45.noarch
+                           perl-lib-0.65-527.fc45.x86_64
+                           perl-libnetcfg-4:5.44.0-527.fc45.noarch
+                           perl-local-lib-2.000029-12.fc45.noarch
+                           perl-macros-4:5.44.0-527.fc45.noarch
+                           perl-meta-notation-5.44.0-527.fc45.noarch
+                           perl-open-1.13-527.fc45.noarch
+                           perl-perlfaq-5.20250619-527.fc45.noarch
+                           perl-ph-5.44.0-527.fc45.x86_64
+                           perl-sigtrap-1.10-527.fc45.noarch
+                           perl-sort-2.06-527.fc45.noarch
+                           perl-srpm-macros-1-65.fc45.noarch
+                           perl-threads-1:2.45-527.fc45.x86_64
+                           perl-threads-shared-1.73-527.fc45.x86_64
+                           perl-utils-5.44.0-527.fc45.noarch
+                           perl-version-9:0.99.34-527.fc45.x86_64
+                           perl-vmsish-1.04-527.fc45.noarch
+                           pyproject-srpm-macros-1.24.0-1.fc45.noarch
+                           python-srpm-macros-3.15-2.fc45.noarch
+                           python3-libdnf5-5.4.8.0-2.fc45.x86_64
+                           python3-pyparsing-3.1.2-18.fc45.noarch
+                           qt5-srpm-macros-5.15.18-3.fc45.noarch
+                           qt6-srpm-macros-6.11.2-1.fc45.noarch
+                           redhat-rpm-config-345-5.fc45.noarch
+                           rust-srpm-macros-28.5-2.fc45.noarch
+                           systemtap-sdt-devel-5.6-2.fc45.x86_64
+                           systemtap-sdt-dtrace-5.6-2.fc45.x86_64
+                           tree-sitter-srpm-macros-0.4.6-2.fc45.noarch
+                           zig-srpm-macros-1-9.fc45.noarch
+                    Added: LCEVCdec-4.3.2-1.fc45.i686
+                           OpenCL-ICD-Loader-3.1-1.20260519gitb7bd280.fc45.i686
+                           alsa-plugins-a52-1.2.12-11.fc45.x86_64
+                           aribb24-1.0.3^20160216git5e9be27-6.fc45.i686
+                           bazzite-portal-nightly-0.9.5-1.fc45.noarch
+                           codec2-1.2.0-10.fc45.i686
+                           davs2-libs-1.7^20220903gitb41cf11-7.fc45.i686
+                           fedora-packager-kerberos-1.1-13.fc45.noarch
+                           generic-logos-18.0.0-29.fc45.noarch
+                           hid-hori-1.1.3-1.fc45.noarch
+                           hid-hori-akmod-modules-1.1.3-1.fc45.noarch
+                           ilbc-3.0.4-21.fc45.i686
+                           jxrlib-1.4.9-1.fc45.x86_64
+                           kmod-hid-hori-1.1.3-1.fc45.x86_64
+                           kmod-ryzen_smu-0.1.7^20260815git.d298366-2.fc45.x86_64
+                           krb5-pkinit-1.22.3-1.fc45.x86_64
+                           krb5-workstation-1.22.3-1.fc45.x86_64
+                           kvazaar-libs-2.3.2-1.fc45.i686
+                           libaribcaption-1.1.1-5.fc45.i686
+                           libavcodec-1:9.0.3-1.fc45.i686
+                           libavutil-1:9.0.3-1.fc45.i686
+                           libcacard-3:2.8.2-3.fc45.x86_64
+                           libde265-1.1.3-1.fc45.i686
+                           libgcrypt-1.12.2-2.fc45.i686
+                           libgpg-error-1.61-2.fc45.i686
+                           libkadm5-1.22.3-1.fc45.x86_64
+                           libphodav-3.0-15.fc45.x86_64
+                           libswresample-1:9.0.3-1.fc45.i686
+                           libtheora-1:1.1.1-42.fc45.i686
+                           libvpx-1.17.0-1.fc45.i686
+                           libxavs-0.1.55~20110821svnr55-3.fc45.i686
+                           lpcnetfreedv-0.5-11.fc45.i686
+                           mpeghdec-4.0.1-2.fc45.i686
+                           numactl-libs-2.0.19-5.fc45.i686
+                           openapv-libs-1.1.3.0-1.fc45.i686
+                           opencore-amr-0.1.6-11.fc45.i686
+                           python3-html5lib-1:1.1-39.fc45.noarch
+                           python3-pyclip-0.7.0-17.fc45.noarch
+                           python3-tkinter-3.15.3-1.fc45.x86_64
+                           python3-webencodings-0.5.1-35.fc45.noarch
+                           ryzen_smu-0.1.7^20260815git.d298366-2.fc45.noarch
+                           ryzen_smu-akmod-modules-0.1.7^20260815git.d298366-2.fc45.noarch
+                           snappy-1.2.2-6.fc45.i686
+                           soxr-0.1.3-22.fc45.i686
+                           speex-1.2.0-22.fc45.i686
+                           spice-glib-0.43-5.fc45.x86_64
+                           tk-1:9.0.4-1.fc45.x86_64
+                           toolbox-0.4-1.fc45.x86_64
+                           twolame-libs-0.4.0-10.fc45.i686
+                           uavs3d-libs-1.2.0~20251213git0e20d2c-8.fc45.i686
+                           usbredir-0.15.0-4.fc45.x86_64
+                           uvg266-libs-0.8.1-1.fc45.i686
+                           vo-amrwbenc-0.1.3-25.fc45.i686
+                           vvdec-libs-3.3.0-1.fc45.i686
+                           vvenc-libs-1.14.0-1.fc45.i686
+                           x264-libs-1:0.165-39.20250910git0480cb0.fc45.i686
+                           x265-libs-1:4.3-1.fc45.i686
+                           xavs2-libs-1.4-2.fc45.i686
+                           xevd-libs-1:0.8.0-1.fc45.i686
+                           xeve-libs-1:0.7.1-1.fc45.i686
+                           xvidcore-1.3.7-20.fc45.i686
+                           zvbi-0.2.46-1.fc45.i686
+
+● ostree-image-signed:docker://ghcr.io/ublue-os/bazzite-nvidia:unstable (index: 1)
+                   Digest: sha256:7a4bb3fc0c48a4041b416ceea2e18b4274980aef5f718e3d32adce3a5cc89611
+                  Version: unstable-45.20261118 (2026-11-18T18:26:19Z)
+                   Commit: eae5bb1e4b54fc54e108f11cc86d83cfc9fbd561fe668ce3e6c320f0908f5993
+                StateRoot: default
+                   Pinned: yes
+
+  ostree-image-signed:docker://ghcr.io/ublue-os/bazzite-nvidia:unstable (index: 2)
+                   Digest: sha256:ca0fb0e6d0e2393a34fbf050a850325b5c333c2414aa54d6409e38bbac5ab162
+                  Version: unstable-45.20261021.3 (2026-10-21T05:18:26Z)
+                   Commit: ee9b134f9b9497116b5ccce2987251a34720bf48618512917230f33914c4abec
+                StateRoot: default
+
+  ostree-image-signed:docker://ghcr.io/ublue-os/bazzite-nvidia:stable (index: 3)
+                   Digest: sha256:3d13e825932cfddf73c369db7e7397bf79e8bf8881a4276b9a958b37234899e1
+                  Version: 44.20261012.1 (2026-10-13T00:08:00Z)
+                   Commit: 6b8821c715d69432642ecf60d5d024c50ce2a7872a0d69c476eed99d1c770a3b
+                StateRoot: default

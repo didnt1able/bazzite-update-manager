@@ -1,0 +1,31 @@
+name: bazzite_ostree_manager
+description: "Bazzite Update Manager - Flutter desktop GUI for managing rpm-ostree / bootc deployments."
+publish_to: 'none'
+version: 1.1.0+2
+
+environment:
+  sdk: ^3.14.4
+
+dependencies:
+  flutter:
+    sdk: flutter
+  material_ui: ^1.1.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+
+flutter:
+  uses-material-design: true
+  assets:
+    - test/fixtures/rpmostree-status.json
+    - test/fixtures/kargs.txt
+    - test/fixtures/status-verbose.txt
+  fonts:
+    - family: Inter
+      fonts:
+        - asset: assets/fonts/Inter-Variable.ttf
+    - family: JetBrainsMono
+      fonts:
+        - asset: assets/fonts/JetBrainsMono-Variable.ttf
