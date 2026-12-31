@@ -23,10 +23,10 @@ jobs:
       - name: Regenerate SHA256SUMS for v1.2.0
         run: |
           set -euo pipefail
-          cat <<'EOF' > SHA256SUMS
-          d9dc577ef0c19345de1a74067c6ddf914b195b47fddabef2e08b94f3c09489f0  bazzite-ostree-manager-linux-x64.tar.gz
-          289e6f9a61fc0ff0d2e75b3fe95016c151d0905bbfeb1abc73e3ebc30e677bed  Bazzite_Update_Manager-1.2.0-x86_64.AppImage
-          EOF
+          printf '%s
+%s
+'             'd9dc577ef0c19345de1a74067c6ddf914b195b47fddabef2e08b94f3c09489f0  bazzite-ostree-manager-linux-x64.tar.gz'             '289e6f9a61fc0ff0d2e75b3fe95016c151d0905bbfeb1abc73e3ebc30e677bed  Bazzite_Update_Manager-1.2.0-x86_64.AppImage'             > SHA256SUMS
+          cat SHA256SUMS
           gh release upload v1.2.0 SHA256SUMS --clobber
 
       - name: Update v1.2.0 release notes
