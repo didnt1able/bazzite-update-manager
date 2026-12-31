@@ -20,7 +20,7 @@ class OverviewPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
-      listenable: controller,
+      listenable: Listenable.merge([controller, controller.operationNotifier]),
       builder: (context, _) {
         final status = controller.status;
         final booted = status?.bootedDeployment;
@@ -32,11 +32,34 @@ class OverviewPage extends StatelessWidget {
         }
 
         final needsReboot = staged != null || controller.pendingRebootPrompt;
-        final heroStatus = needsReboot
-            ? 'Update ready — restart to apply'
-            : 'Up to date';
-        final heroColor =
-            needsReboot ? BazziteColors.amber : BazziteColors.green;
+        final hasCached = status?.hasCachedUpdate ?? false;
+        final cachedVer = status?.cachedUpdateVersion;
+        final cachedTs = status?.cachedUpdateTimestamp;
+        final checked = controller.lastCheckedAt != null;
+        final checkFound = controller.lastCheckFoundUpdate == true;
+
+        final String heroStatus;
+        final Color heroColor;
+        if (needsReboot) {
+          heroStatus = 'Update ready — restart to apply';
+          heroColor = BazziteColors.amber;
+        } else if (hasCached) {
+          final dateStr = cachedTs != null
+              ? ' (${formatUtcTimestamp(cachedTs).split(' ').first})'
+              : '';
+          heroStatus =
+              'Update available: ${cachedVer ?? 'new build'}$dateStr';
+          heroColor = BazziteColors.cyan;
+        } else if (checked && checkFound) {
+          heroStatus = 'Update available';
+          heroColor = BazziteColors.cyan;
+        } else if (checked) {
+          heroStatus = 'Up to date';
+          heroColor = BazziteColors.green;
+        } else {
+          heroStatus = 'Not checked yet';
+          heroColor = BazziteColors.textSecondary;
+        }
 
         return PageScaffold(
           title: 'Overview',

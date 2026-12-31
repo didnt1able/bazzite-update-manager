@@ -30,6 +30,14 @@ class _RebasePageState extends State<RebasePage> {
   AppController get c => widget.controller;
 
   @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      c.ensureRegistryTagsLoaded();
+    });
+  }
+
+  @override
   void dispose() {
     _customRefCtrl.dispose();
     _filterCtrl.dispose();
@@ -65,7 +73,7 @@ class _RebasePageState extends State<RebasePage> {
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
-      listenable: c,
+      listenable: Listenable.merge([c, c.operationNotifier]),
       builder: (context, _) {
         final booted = c.status?.bootedDeployment;
         if (!_customInitialized && booted != null) {

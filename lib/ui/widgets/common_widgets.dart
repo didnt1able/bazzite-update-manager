@@ -709,6 +709,18 @@ Future<void> runConfirmedOperation(
   bool destructive = false,
   VoidCallback? onOpenLog,
 }) async {
+  if (controller.isRunningOperation) {
+    final running = controller.activeOperationLabel ?? 'another operation';
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text('Another operation is already running: $running'),
+        action: onOpenLog != null
+            ? SnackBarAction(label: 'View Log', onPressed: onOpenLog)
+            : null,
+      ),
+    );
+    return;
+  }
   final ok = await confirmCommandDialog(
     context,
     title: title,

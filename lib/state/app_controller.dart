@@ -6,14 +6,132 @@ import '../backend/commands.dart';
 import '../backend/system_backend.dart';
 import '../models/ostree_models.dart';
 
+/// Immutable snapshot of the currently running operation.
+class OperationState {
+  const OperationState({
+    this.isRunning = false,
+    this.label,
+    this.cancelling = false,
+    this.lastError,
+  });
+
+  final bool isRunning;
+  final String? label;
+  final bool cancelling;
+  final String? lastError;
+
+  OperationState copyWith({
+    bool? isRunning,
+    String? label,
+    bool clearLabel = false,
+    bool? cancelling,
+    String? lastError,
+    bool clearError = false,
+  }) {
+    return OperationState(
+      isRunning: isRunning ?? this.isRunning,
+      label: clearLabel ? null : (label ?? this.label),
+      cancelling: cancelling ?? this.cancelling,
+      lastError: clearError ? null : (lastError ?? this.lastError),
+    );
+  }
+}
+
+/// Dedicated notifier for log output, throttled to ~10 Hz so high-frequency
+/// stdout/D-Bus messages never trigger full-app rebuilds.
+class LogNotifier extends ChangeNotifier {
+  final List<LogEntry> _entries = [];
+  Timer? _throttleTimer;
+  bool _dirty = false;
+  bool _disposed = false;
+
+  List<LogEntry> get entries => _entries;
+  bool get isEmpty => _entries.isEmpty;
+  int get length => _entries.length;
+
+  void append(
+    LogStream stream,
+    String text, {
+    bool replaceLast = false,
+    bool immediate = false,
+  }) {
+    final entry = LogEntry(
+      timestamp: DateTime.now(),
+      stream: stream,
+      text: text,
+    );
+    if (replaceLast &&
+        _entries.isNotEmpty &&
+        _entries.last.stream == stream) {
+      _entries[_entries.length - 1] = entry;
+    } else {
+      _entries.add(entry);
+      if (_entries.length > 2000) {
+        _entries.removeRange(0, _entries.length - 2000);
+      }
+    }
+    if (immediate) {
+      _flushNow();
+    } else {
+      _scheduleNotify();
+    }
+  }
+
+  void clear() {
+    _entries.clear();
+    _flushNow();
+  }
+
+  void _scheduleNotify() {
+    if (_disposed) return;
+    _dirty = true;
+    if (_throttleTimer != null) return;
+    _throttleTimer = Timer(const Duration(milliseconds: 100), () {
+      _throttleTimer = null;
+      if (_dirty && !_disposed) {
+        _dirty = false;
+        notifyListeners();
+      }
+    });
+  }
+
+  void _flushNow() {
+    _throttleTimer?.cancel();
+    _throttleTimer = null;
+    _dirty = false;
+    if (!_disposed) {
+      notifyListeners();
+    }
+  }
+
+  @override
+  void dispose() {
+    _disposed = true;
+    _throttleTimer?.cancel();
+    super.dispose();
+  }
+}
+
 class AppController extends ChangeNotifier {
-  AppController({required this.backend});
+  AppController({required this.backend}) {
+    _statusSignalSub = backend.statusChanges.listen((_) {
+      refreshStatus(silent: true);
+    });
+  }
 
   final SystemBackend backend;
+
+  /// Dedicated notifiers so log lines and progress ticks don't rebuild the app.
+  final LogNotifier logNotifier = LogNotifier();
+  final ValueNotifier<OperationState> operationNotifier =
+      ValueNotifier<OperationState>(const OperationState());
+  final ValueNotifier<OperationProgress?> progressNotifier =
+      ValueNotifier<OperationProgress?>(null);
 
   OstreeStatus? status;
   bool loadingStatus = false;
   String? statusError;
+  bool _statusRefreshInFlight = false;
 
   List<String> kargs = const [];
   bool loadingKargs = false;
@@ -24,58 +142,96 @@ class AppController extends ChangeNotifier {
   String? diffError;
   String? diffFromCommit;
   String? diffToCommit;
+  bool _diffLoadedOnce = false;
 
   List<AutoUpdateTimer> timers = const [];
   bool loadingTimers = false;
   String? timersError;
+
+  UupdStatus uupdStatus = const UupdStatus(
+    available: false,
+    canRunPasswordless: false,
+  );
+  bool loadingUupd = false;
 
   List<GhcrTag> ghcrTags = const [];
   bool loadingTags = false;
   String? tagsError;
   String? loadedTagsRepo;
 
-  final List<LogEntry> logs = [];
-  bool isRunningOperation = false;
-  String? activeOperationLabel;
-  String? lastOperationError;
   bool pendingRebootPrompt = false;
 
   String? checkUpdateOutput;
   DateTime? lastCheckedAt;
+  bool? lastCheckFoundUpdate;
 
-  Timer? _autoRefreshTimer;
+  Timer? _fallbackPollTimer;
+  StreamSubscription<void>? _statusSignalSub;
+  bool _cancelRequested = false;
 
   bool get isDemoMode => backend.isDemoMode;
+  String get activeBackendLabel => backend.activeBackendLabel;
 
+  List<LogEntry> get logs => logNotifier.entries;
+  bool get isRunningOperation => operationNotifier.value.isRunning;
+  String? get activeOperationLabel => operationNotifier.value.label;
+  String? get lastOperationError => operationNotifier.value.lastError;
+
+  /// Startup loads only fast, essential state. GHCR tags and package diffs are
+  /// loaded lazily when their pages open.
   Future<void> initialize() async {
     await refreshStatus();
     await Future.wait([
       refreshKargs(),
       refreshTimers(),
-      refreshDiff(),
-      refreshRegistryTags(),
+      refreshUupdStatus(),
     ]);
   }
 
+  Future<void> ensureDiffLoaded() async {
+    if (_diffLoadedOnce || loadingDiff) return;
+    await refreshDiff();
+  }
+
+  Future<void> ensureRegistryTagsLoaded() async {
+    if (loadingTags) return;
+    await refreshRegistryTags();
+  }
+
   Future<void> refreshStatus({bool silent = false}) async {
+    if (_statusRefreshInFlight) return;
+    _statusRefreshInFlight = true;
+
     if (!silent) {
       loadingStatus = true;
       statusError = null;
       notifyListeners();
     }
     try {
-      status = await backend.fetchStatus();
+      final next = await backend.fetchStatus();
+      final unchanged = silent &&
+          statusError == null &&
+          status != null &&
+          status!.signature == next.signature;
+      status = next;
       statusError = null;
+      if (!unchanged) {
+        if (!silent) loadingStatus = false;
+        notifyListeners();
+      }
     } catch (e) {
       statusError = e.toString();
       if (!silent) {
-        _appendLog(LogStream.error, 'Status refresh failed: $e');
-      }
-    } finally {
-      if (!silent) {
+        logNotifier.append(LogStream.error, 'Status refresh failed: $e');
         loadingStatus = false;
       }
       notifyListeners();
+    } finally {
+      _statusRefreshInFlight = false;
+      if (!silent && loadingStatus) {
+        loadingStatus = false;
+        notifyListeners();
+      }
     }
   }
 
@@ -107,6 +263,19 @@ class AppController extends ChangeNotifier {
     }
   }
 
+  Future<void> refreshUupdStatus() async {
+    loadingUupd = true;
+    notifyListeners();
+    try {
+      uupdStatus = await backend.fetchUupdStatus();
+    } catch (_) {
+      uupdStatus = const UupdStatus(available: false, canRunPasswordless: false);
+    } finally {
+      loadingUupd = false;
+      notifyListeners();
+    }
+  }
+
   Future<void> refreshDiff({String? fromCommit, String? toCommit}) async {
     diffFromCommit = fromCommit;
     diffToCommit = toCommit;
@@ -118,6 +287,7 @@ class AppController extends ChangeNotifier {
         fromCommit: fromCommit,
         toCommit: toCommit,
       );
+      _diffLoadedOnce = true;
     } catch (e) {
       diffError = e.toString();
       diffEntries = const [];
@@ -157,12 +327,33 @@ class AppController extends ChangeNotifier {
       spec,
       onLine: (line) => outputLines.add(line),
     );
+    final joined = outputLines.join('\n');
+    final hasAvail = joined.contains('AvailableUpdate:') ||
+        (status?.hasCachedUpdate ?? false);
+    lastCheckFoundUpdate = ok ? hasAvail : null;
     checkUpdateOutput = outputLines.isEmpty
         ? (ok ? 'No updates available (system is up to date).' : lastOperationError)
-        : outputLines.join('\n');
+        : joined;
     lastCheckedAt = DateTime.now();
     notifyListeners();
     return ok;
+  }
+
+  Future<bool> runUupd() async {
+    final spec = uupdStatus.canRunPasswordless
+        ? OstreeCommands.uupdManualService
+        : OstreeCommands.uupdDirect;
+    final ok = await executeOperation(spec);
+    await refreshUupdStatus();
+    return ok;
+  }
+
+  Future<void> cancelOperation() async {
+    if (!isRunningOperation || operationNotifier.value.cancelling) return;
+    _cancelRequested = true;
+    operationNotifier.value = operationNotifier.value.copyWith(cancelling: true);
+    logNotifier.append(LogStream.info, 'Cancelling operation...', immediate: true);
+    await backend.cancelActiveOperation();
   }
 
   Future<bool> executeOperation(
@@ -170,19 +361,36 @@ class AppController extends ChangeNotifier {
     void Function(String line)? onLine,
     bool refreshAfter = true,
   }) async {
-    if (isRunningOperation) return false;
+    if (isRunningOperation) {
+      final running = activeOperationLabel ?? 'another operation';
+      logNotifier.append(
+        LogStream.info,
+        'Skipped "${spec.description}": already running "$running".',
+        immediate: true,
+      );
+      return false;
+    }
 
-    isRunningOperation = true;
-    activeOperationLabel = spec.description;
-    lastOperationError = null;
-    _appendLog(LogStream.command, '\$ ${spec.displayCommand}');
-    notifyListeners();
-
-    _autoRefreshTimer?.cancel();
-    _autoRefreshTimer = Timer.periodic(
-      const Duration(seconds: 3),
-      (_) => refreshStatus(silent: true),
+    _cancelRequested = false;
+    operationNotifier.value = OperationState(
+      isRunning: true,
+      label: spec.description,
     );
+    progressNotifier.value = OperationProgress(label: spec.description);
+    logNotifier.append(
+      LogStream.command,
+      '\$ ${spec.displayCommand}',
+      immediate: true,
+    );
+
+    // Only poll slowly if push D-Bus PropertiesChanged signals aren't attached.
+    _fallbackPollTimer?.cancel();
+    if (!backend.hasPushStatusUpdates) {
+      _fallbackPollTimer = Timer.periodic(
+        const Duration(seconds: 15),
+        (_) => refreshStatus(silent: true),
+      );
+    }
 
     var exitCode = -1;
     final stderrLines = <String>[];
@@ -190,13 +398,19 @@ class AppController extends ChangeNotifier {
     try {
       await for (final chunk in backend.runCommand(spec)) {
         if (chunk.line != null) {
-          _appendLog(
+          logNotifier.append(
             chunk.isError ? LogStream.stderr : LogStream.stdout,
             chunk.line!,
+            replaceLast: chunk.replaceLastLine,
           );
           if (chunk.isError) stderrLines.add(chunk.line!);
           onLine?.call(chunk.line!);
-          notifyListeners();
+        }
+        if (chunk.progressPercent != null || chunk.progressLabel != null) {
+          progressNotifier.value = OperationProgress(
+            percent: chunk.progressPercent ?? progressNotifier.value?.percent,
+            label: chunk.progressLabel ?? progressNotifier.value?.label,
+          );
         }
         if (chunk.isExit) {
           exitCode = chunk.exitCode!;
@@ -205,32 +419,40 @@ class AppController extends ChangeNotifier {
     } catch (e) {
       exitCode = 1;
       stderrLines.add(e.toString());
-      _appendLog(LogStream.error, 'Operation error: $e');
+      logNotifier.append(LogStream.error, 'Operation error: $e', immediate: true);
     } finally {
-      _autoRefreshTimer?.cancel();
-      _autoRefreshTimer = null;
-      isRunningOperation = false;
-      activeOperationLabel = null;
+      _fallbackPollTimer?.cancel();
+      _fallbackPollTimer = null;
+      progressNotifier.value = null;
     }
 
-    final succeeded = exitCode == 0;
+    final succeeded = exitCode == 0 && !_cancelRequested;
     if (succeeded) {
-      _appendLog(LogStream.success, 'Completed: ${spec.description} (exit 0)');
+      operationNotifier.value = const OperationState();
+      logNotifier.append(
+        LogStream.success,
+        'Completed: ${spec.description} (exit 0)',
+        immediate: true,
+      );
       if (spec.stagesDeployment) {
         pendingRebootPrompt = true;
+        notifyListeners();
       }
     } else {
-      final errSummary = stderrLines.isNotEmpty
-          ? stderrLines.last
-          : 'Command exited with code $exitCode';
-      lastOperationError = errSummary;
-      _appendLog(
+      final errSummary = OstreeCommands.formatExitCodeError(
+        exitCode,
+        lastStderr: stderrLines.isNotEmpty ? stderrLines.last : null,
+        wasCancelled: _cancelRequested,
+      );
+      operationNotifier.value = OperationState(lastError: errSummary);
+      logNotifier.append(
         LogStream.error,
-        'Failed (${spec.description}): exit code $exitCode',
+        _cancelRequested
+            ? 'Cancelled: ${spec.description}'
+            : 'Failed (${spec.description}): $errSummary (exit $exitCode)',
+        immediate: true,
       );
     }
-
-    notifyListeners();
 
     if (refreshAfter) {
       await refreshStatus(silent: true);
@@ -238,9 +460,11 @@ class AppController extends ChangeNotifier {
           spec.args.isNotEmpty &&
           spec.args.first == 'kargs') {
         await refreshKargs();
-      } else if (spec.executable == 'systemctl') {
+      } else if (spec.executable == 'systemctl' &&
+          spec.args.isNotEmpty &&
+          (spec.args.first == 'enable' || spec.args.first == 'disable')) {
         await refreshTimers();
-      } else if (succeeded && spec.stagesDeployment) {
+      } else if (succeeded && spec.stagesDeployment && _diffLoadedOnce) {
         await refreshDiff(fromCommit: diffFromCommit, toCommit: diffToCommit);
       }
     }
@@ -254,20 +478,17 @@ class AppController extends ChangeNotifier {
   }
 
   void clearLogs() {
-    logs.clear();
-    notifyListeners();
-  }
-
-  void _appendLog(LogStream stream, String text) {
-    logs.add(LogEntry(timestamp: DateTime.now(), stream: stream, text: text));
-    if (logs.length > 2000) {
-      logs.removeRange(0, logs.length - 2000);
-    }
+    logNotifier.clear();
   }
 
   @override
   void dispose() {
-    _autoRefreshTimer?.cancel();
+    _fallbackPollTimer?.cancel();
+    _statusSignalSub?.cancel();
+    logNotifier.dispose();
+    operationNotifier.dispose();
+    progressNotifier.dispose();
+    backend.dispose();
     super.dispose();
   }
 }

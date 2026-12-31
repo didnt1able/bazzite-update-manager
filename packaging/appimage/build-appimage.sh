@@ -6,6 +6,7 @@ OUT="$(realpath -m "${1:-$ROOT/build/packages}")"
 VERSION="$(awk '/^version:/ {split($2, v, "+"); print v[1]}' "$ROOT/pubspec.yaml")"
 BUNDLE="$ROOT/build/linux/x64/release/bundle"
 APPDIR="$ROOT/build/AppImage/BazziteUpdateManager.AppDir"
+UPDATE_INFO="gh-releases-zsync|didnt1able|bazzite-update-manager|latest|Bazzite_Update_Manager-*-x86_64.AppImage.zsync"
 
 test -x "$BUNDLE/bazzite-ostree-manager" || {
   echo "Build the app first: flutter build linux --release" >&2
@@ -32,7 +33,7 @@ cp "$ROOT/packaging/bazzite-ostree-manager.png" "$APPDIR/bazzite-ostree-manager.
 cp "$ROOT/packaging/bazzite-ostree-manager.png" "$APPDIR/usr/share/icons/hicolor/256x256/apps/"
 cp "$ROOT/packaging/bazzite-ostree-manager.svg" "$APPDIR/usr/share/icons/hicolor/scalable/apps/"
 ln -s bazzite-ostree-manager.png "$APPDIR/.DirIcon"
-cp "$ROOT/packaging/flatpak/io.github.didnt1able.BazziteUpdateManager.metainfo.xml" "$APPDIR/usr/share/metainfo/"
+cp "$ROOT/packaging/io.github.didnt1able.BazziteUpdateManager.metainfo.xml" "$APPDIR/usr/share/metainfo/"
 cp "$ROOT/LICENSE" "$APPDIR/usr/share/licenses/bazzite-ostree-manager/"
 cp "$ROOT"/assets/fonts/*-OFL.txt "$APPDIR/usr/share/licenses/bazzite-ostree-manager/"
 
@@ -56,6 +57,26 @@ fi
 export APPIMAGE_EXTRACT_AND_RUN=1
 export ARCH=x86_64
 export VERSION
-rm -f "$OUT/Bazzite_Update_Manager-$VERSION-x86_64.AppImage"
-"$TOOL" --no-appstream "$APPDIR" "$OUT/Bazzite_Update_Manager-$VERSION-x86_64.AppImage"
-chmod +x "$OUT/Bazzite_Update_Manager-$VERSION-x86_64.AppImage"
+
+APPIMAGE_PATH="$OUT/Bazzite_Update_Manager-$VERSION-x86_64.AppImage"
+ZSYNC_PATH="$APPIMAGE_PATH.zsync"
+rm -f "$APPIMAGE_PATH" "$ZSYNC_PATH"
+
+TOOL_ARGS=(--no-appstream -u "$UPDATE_INFO")
+if "$TOOL" --help 2>&1 | grep -q -- '--comp'; then
+  TOOL_ARGS+=(--comp zstd)
+fi
+
+(
+  cd "$OUT"
+  "$TOOL" "${TOOL_ARGS[@]}" "$APPDIR" "$APPIMAGE_PATH"
+)
+chmod +x "$APPIMAGE_PATH"
+
+if [[ ! -f "$ZSYNC_PATH" ]] && command -v zsyncmake >/dev/null 2>&1; then
+  (
+    cd "$OUT"
+    zsyncmake -u "Bazzite_Update_Manager-$VERSION-x86_64.AppImage" \
+      "Bazzite_Update_Manager-$VERSION-x86_64.AppImage"
+  )
+fi

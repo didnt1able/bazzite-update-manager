@@ -35,8 +35,178 @@ class OstreeStatus {
   List<OstreeDeployment> get rollbackDeployments =>
       deployments.where((d) => !d.booted && !d.staged).toList();
 
+  /// Whether rpm-ostreed has a cached update ready that differs from the
+  /// currently booted deployment.
+  bool get hasCachedUpdate {
+    final cu = cachedUpdate;
+    if (cu == null || cu.isEmpty) return false;
+    final ver = cachedUpdateVersion;
+    final checksum = cachedUpdateChecksum;
+    if ((ver == null || ver.isEmpty) && (checksum == null || checksum.isEmpty)) {
+      return false;
+    }
+    final booted = bootedDeployment;
+    if (booted != null &&
+        checksum != null &&
+        checksum.isNotEmpty &&
+        checksum == booted.checksum) {
+      return false;
+    }
+    return true;
+  }
+
+  String? get cachedUpdateVersion => cachedUpdate?['version'] as String?;
+
+  String? get cachedUpdateChecksum => cachedUpdate?['checksum'] as String?;
+
+  DateTime? get cachedUpdateTimestamp {
+    final raw = cachedUpdate?['timestamp'];
+    if (raw is num && raw.toInt() > 0) {
+      return DateTime.fromMillisecondsSinceEpoch(
+        raw.toInt() * 1000,
+        isUtc: true,
+      );
+    }
+    return null;
+  }
+
+  /// Cheap structural signature used to skip redundant UI notifications when
+  /// a poll or PropertiesChanged signal returns an unchanged status.
+  String get signature {
+    final buf = StringBuffer();
+    buf.write(transaction ?? '');
+    buf.write('|');
+    buf.write(cachedUpdateVersion ?? '');
+    buf.write(':');
+    buf.write(cachedUpdateChecksum ?? '');
+    for (final d in deployments) {
+      buf
+        ..write('|')
+        ..write(d.id)
+        ..write(':')
+        ..write(d.checksum)
+        ..write(':')
+        ..write(d.booted ? 'B' : '')
+        ..write(d.staged ? 'S' : '')
+        ..write(d.pinned ? 'P' : '')
+        ..write(':')
+        ..write(d.requestedPackages.length)
+        ..write(':')
+        ..write(d.requestedBaseRemovals.length);
+    }
+    return buf.toString();
+  }
+
+  /// Strips the massive "base-commit-meta" JSON member (~99.5% of typical
+  /// rpm-ostree status --json output) before decoding, without parsing it.
+  static String stripBaseCommitMeta(String rawJson) {
+    const targetKey = '"base-commit-meta"';
+    if (!rawJson.contains(targetKey)) return rawJson;
+
+    final out = StringBuffer();
+    final n = rawJson.length;
+    var i = 0;
+    var lastCopy = 0;
+
+    while (i < n) {
+      final ch = rawJson.codeUnitAt(i);
+      if (ch == 0x22 /* " */) {
+        final strStart = i;
+        final strEnd = _scanJsonStringEnd(rawJson, i);
+        if (strEnd - strStart == targetKey.length &&
+            rawJson.startsWith(targetKey, strStart)) {
+          var j = strEnd;
+          while (j < n && _isWhitespace(rawJson.codeUnitAt(j))) {
+            j++;
+          }
+          if (j < n && rawJson.codeUnitAt(j) == 0x3A /* : */) {
+            j++;
+            while (j < n && _isWhitespace(rawJson.codeUnitAt(j))) {
+              j++;
+            }
+            final valEnd = _scanJsonValueEnd(rawJson, j);
+            out.write(rawJson.substring(lastCopy, strStart));
+            out.write('"base-commit-meta":null');
+            lastCopy = valEnd;
+            i = valEnd;
+            continue;
+          }
+        }
+        i = strEnd;
+        continue;
+      }
+      i++;
+    }
+
+    if (lastCopy < n) {
+      out.write(rawJson.substring(lastCopy));
+    }
+    return out.toString();
+  }
+
+  static bool _isWhitespace(int c) =>
+      c == 0x20 || c == 0x09 || c == 0x0A || c == 0x0D;
+
+  static int _scanJsonStringEnd(String s, int start) {
+    final n = s.length;
+    var i = start + 1;
+    while (i < n) {
+      final c = s.codeUnitAt(i);
+      if (c == 0x5C /* backslash */) {
+        i += 2;
+        continue;
+      }
+      if (c == 0x22 /* " */) {
+        return i + 1;
+      }
+      i++;
+    }
+    return n;
+  }
+
+  static int _scanJsonValueEnd(String s, int start) {
+    final n = s.length;
+    if (start >= n) return n;
+    final first = s.codeUnitAt(start);
+    if (first == 0x22 /* " */) {
+      return _scanJsonStringEnd(s, start);
+    }
+    if (first == 0x7B /* { */ || first == 0x5B /* [ */) {
+      var depth = 0;
+      var i = start;
+      while (i < n) {
+        final c = s.codeUnitAt(i);
+        if (c == 0x22 /* " */) {
+          i = _scanJsonStringEnd(s, i);
+          continue;
+        }
+        if (c == 0x7B /* { */ || c == 0x5B /* [ */) {
+          depth++;
+        } else if (c == 0x7D /* } */ || c == 0x5D /* ] */) {
+          depth--;
+          if (depth == 0) return i + 1;
+        }
+        i++;
+      }
+      return n;
+    }
+    var i = start;
+    while (i < n) {
+      final c = s.codeUnitAt(i);
+      if (c == 0x2C /* , */ ||
+          c == 0x7D /* } */ ||
+          c == 0x5D /* ] */ ||
+          _isWhitespace(c)) {
+        break;
+      }
+      i++;
+    }
+    return i;
+  }
+
   factory OstreeStatus.fromJsonString(String rawJson) {
-    final decoded = jsonDecode(rawJson) as Map<String, dynamic>;
+    final stripped = stripBaseCommitMeta(rawJson);
+    final decoded = jsonDecode(stripped) as Map<String, dynamic>;
     return OstreeStatus.fromJson(decoded);
   }
 
@@ -413,6 +583,31 @@ class AutoUpdateTimer {
       nextRun: nextRun ?? this.nextRun,
     );
   }
+}
+
+class UupdStatus {
+  const UupdStatus({
+    required this.available,
+    required this.canRunPasswordless,
+    this.lastRunSummary,
+    this.recentLogs = const [],
+  });
+
+  final bool available;
+  final bool canRunPasswordless;
+  final String? lastRunSummary;
+  final List<String> recentLogs;
+}
+
+class OperationProgress {
+  const OperationProgress({
+    this.percent,
+    this.label,
+  });
+
+  /// 0.0 to 100.0, or null for indeterminate.
+  final double? percent;
+  final String? label;
 }
 
 class CommandSpec {

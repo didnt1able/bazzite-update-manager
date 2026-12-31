@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>io.github.didnt1able.BazziteUpdateManager</id>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>MIT</project_license>
+  <name>Bazzite Update Manager</name>
+  <summary>Manage Bazzite system updates and rpm-ostree deployments</summary>
+  <developer id="io.github.didnt1able">
+    <name>didnt1able</name>
+  </developer>
+  <description>
+    <p>
+      Bazzite Update Manager is a desktop app for managing Bazzite rpm-ostree
+      deployments. It checks for system updates, pins deployments, rolls back
+      changes, and rebases to another release channel or dated build.
+    </p>
+    <p>
+      It also manages layered packages, kernel arguments, cleanup, and automatic
+      update timers. Changes use the rpm-ostree D-Bus service or PolicyKit.
+    </p>
+  </description>
+  <launchable type="desktop-id">bazzite-ostree-manager.desktop</launchable>
+  <url type="homepage">https://github.com/didnt1able/bazzite-update-manager</url>
+  <url type="bugtracker">https://github.com/didnt1able/bazzite-update-manager/issues</url>
+  <screenshots>
+    <screenshot type="default">
+      <caption>Overview of booted and staged deployments</caption>
+      <image>https://raw.githubusercontent.com/didnt1able/bazzite-update-manager/main/docs/screenshots/overview.png</image>
+    </screenshot>
+  </screenshots>
+  <categories>
+    <category>System</category>
+    <category>Settings</category>
+  </categories>
+  <content_rating type="oars-1.1" />
+  <releases>
+    <release version="1.3.0" date="2026-12-30">
+      <description>
+        <p>Added rpm-ostree D-Bus backend, faster startup and status parsing, uupd support, operation cancellation, single-instance support, and smaller downloads.</p>
+      </description>
+    </release>
+    <release version="1.2.0" date="2026-12-29">
+      <description>
+        <p>Added AppImage packaging and automated GitHub Releases.</p>
+      </description>
+    </release>
+    <release version="1.1.0" date="2026-12-29">
+      <description>
+        <p>Redesigned the desktop interface.</p>
+      </description>
+    </release>
+  </releases>
+</component>

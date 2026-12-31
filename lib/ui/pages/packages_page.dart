@@ -41,7 +41,7 @@ class _PackagesPageState extends State<PackagesPage> {
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
-      listenable: c,
+      listenable: Listenable.merge([c, c.operationNotifier]),
       builder: (context, _) {
         final focus = c.status?.stagedDeployment ??
             c.status?.bootedDeployment;

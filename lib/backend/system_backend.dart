@@ -1,28 +1,22 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:isolate';
+
+import 'package:flutter/services.dart' show rootBundle;
 
 import '../models/ostree_models.dart';
 import 'commands.dart';
-import 'host_command.dart';
 import 'ghcr_service.dart';
+import 'rpm_ostree_dbus.dart';
 
-class CommandOutputChunk {
-  const CommandOutputChunk({
-    this.line,
-    this.isError = false,
-    this.exitCode,
-  });
-
-  final String? line;
-  final bool isError;
-  final int? exitCode;
-
-  bool get isExit => exitCode != null;
-}
+export 'rpm_ostree_dbus.dart' show CommandOutputChunk;
 
 abstract class SystemBackend {
   bool get isDemoMode;
+  String get activeBackendLabel;
+  Stream<void> get statusChanges;
+  bool get hasPushStatusUpdates;
 
   Future<OstreeStatus> fetchStatus();
   Future<List<String>> fetchKargs();
@@ -31,40 +25,85 @@ abstract class SystemBackend {
     String? toCommit,
   });
   Future<List<AutoUpdateTimer>> fetchAutoUpdateTimers();
+  Future<UupdStatus> fetchUupdStatus();
   Future<List<GhcrTag>> fetchRegistryTags(
     String repository, {
     String registry = 'ghcr.io',
   });
   Stream<CommandOutputChunk> runCommand(CommandSpec spec);
+  Future<void> cancelActiveOperation();
+  Future<void> dispose();
 }
 
 class RealSystemBackend implements SystemBackend {
-  RealSystemBackend({GhcrService? ghcrService, bool? isFlatpak})
-      : _ghcr = ghcrService ?? GhcrService(),
-        _isFlatpak = isFlatpak ?? detectFlatpak();
+  RealSystemBackend({
+    GhcrService? ghcrService,
+    RpmOstreeDbusClient? dbusClient,
+    this.enableDbus = true,
+  })  : _ghcr = ghcrService ?? GhcrService(),
+        _dbus = dbusClient ?? RpmOstreeDbusClient();
+
+  static const Duration readTimeout = Duration(seconds: 15);
+  static const Duration diffTimeout = Duration(seconds: 30);
 
   final GhcrService _ghcr;
-  final bool _isFlatpak;
+  final RpmOstreeDbusClient _dbus;
+  final bool enableDbus;
 
-  Future<ProcessResult> _runHost(
-    String executable,
-    List<String> args,
-  ) {
-    final command = wrapHostCommand(executable, args, isFlatpak: _isFlatpak);
-    return Process.run(command.executable, command.args);
-  }
-
-  Future<Process> _startHost(String executable, List<String> args) {
-    final command = wrapHostCommand(executable, args, isFlatpak: _isFlatpak);
-    return Process.start(command.executable, command.args);
-  }
+  bool _usingDbus = false;
+  String? _dbusFallbackReason;
+  Process? _activeProcess;
+  Process? _activeJournalProcess;
+  bool _activeOpIsDbus = false;
 
   @override
   bool get isDemoMode => false;
 
   @override
+  String get activeBackendLabel {
+    if (_usingDbus) return 'D-Bus (org.projectatomic.rpmostree1)';
+    if (_dbusFallbackReason != null) {
+      return 'CLI fallback (rpm-ostree)';
+    }
+    return 'CLI (rpm-ostree)';
+  }
+
+  String? get dbusFallbackReason => _dbusFallbackReason;
+
+  @override
+  Stream<void> get statusChanges => _dbus.onStatusChanged;
+
+  @override
+  bool get hasPushStatusUpdates => _usingDbus && _dbus.hasSignalSubscription;
+
+  Future<ProcessResult> _runWithTimeout(
+    String executable,
+    List<String> args, {
+    Duration timeout = readTimeout,
+  }) async {
+    return Process.run(executable, args).timeout(
+      timeout,
+      onTimeout: () => throw TimeoutException(
+        '$executable ${args.join(' ')} timed out after ${timeout.inSeconds}s',
+      ),
+    );
+  }
+
+  @override
   Future<OstreeStatus> fetchStatus() async {
-    final res = await _runHost(
+    if (enableDbus) {
+      try {
+        final status = await _dbus.fetchStatus();
+        _usingDbus = true;
+        _dbusFallbackReason = null;
+        return status;
+      } catch (e) {
+        _usingDbus = false;
+        _dbusFallbackReason = e.toString();
+      }
+    }
+
+    final res = await _runWithTimeout(
       OstreeCommands.statusJson.effectiveExecutable,
       OstreeCommands.statusJson.effectiveArgs,
     );
@@ -76,12 +115,13 @@ class RealSystemBackend implements SystemBackend {
         res.exitCode,
       );
     }
-    return OstreeStatus.fromJsonString(res.stdout.toString());
+    final raw = res.stdout.toString();
+    return Isolate.run(() => OstreeStatus.fromJsonString(raw));
   }
 
   @override
   Future<List<String>> fetchKargs() async {
-    final res = await _runHost(
+    final res = await _runWithTimeout(
       OstreeCommands.getKargs.effectiveExecutable,
       OstreeCommands.getKargs.effectiveArgs,
     );
@@ -105,7 +145,11 @@ class RealSystemBackend implements SystemBackend {
       fromCommit: fromCommit,
       toCommit: toCommit,
     );
-    final res = await _runHost(spec.effectiveExecutable, spec.effectiveArgs);
+    final res = await _runWithTimeout(
+      spec.effectiveExecutable,
+      spec.effectiveArgs,
+      timeout: diffTimeout,
+    );
     if (res.exitCode != 0) {
       throw ProcessException(
         spec.effectiveExecutable,
@@ -119,69 +163,87 @@ class RealSystemBackend implements SystemBackend {
 
   @override
   Future<List<AutoUpdateTimer>> fetchAutoUpdateTimers() async {
-    const candidates = [
-      (
-        unit: 'uupd.timer',
-        name: 'Universal Blue Auto-Updater (uupd)',
-        desc: 'Bazzite automatic OS, Flatpak, and container update timer',
-      ),
-      (
-        unit: 'rpm-ostreed-automatic.timer',
-        name: 'rpm-ostree Automatic Updates',
-        desc: 'Systemd timer that stages rpm-ostree upgrades in the background',
-      ),
-    ];
-
-    final results = <AutoUpdateTimer>[];
-    for (final c in candidates) {
-      final listRes = await _runHost(
+    final res = await _runWithTimeout(
+      'systemctl',
+      const [
+        'show',
+        'uupd.timer',
+        'rpm-ostreed-automatic.timer',
+        '-p',
+        'Id,LoadState,UnitFileState,ActiveState,NextElapseUSecRealtime',
+      ],
+    );
+    if (res.exitCode != 0) {
+      throw ProcessException(
         'systemctl',
-        ['list-unit-files', c.unit, '--no-legend'],
-      );
-      final exists = listRes.exitCode == 0 &&
-          listRes.stdout.toString().trim().contains(c.unit);
-      if (!exists) {
-        results.add(
-          AutoUpdateTimer(
-            unitName: c.unit,
-            displayName: c.name,
-            description: c.desc,
-            exists: false,
-            enabled: false,
-            active: false,
-          ),
-        );
-        continue;
-      }
-
-      final enabledRes = await _runHost('systemctl', ['is-enabled', c.unit]);
-      final activeRes = await _runHost('systemctl', ['is-active', c.unit]);
-      final enabled = enabledRes.stdout.toString().trim() == 'enabled';
-      final active = activeRes.stdout.toString().trim() == 'active';
-
-      String? nextRun;
-      final timerRes = await _runHost(
-        'systemctl',
-        ['show', c.unit, '-p', 'NextElapseUSecRealtime', '--value'],
-      );
-      final rawNext = timerRes.stdout.toString().trim();
-      if (timerRes.exitCode == 0 && rawNext.isNotEmpty && rawNext != 'n/a') {
-        nextRun = rawNext;
-      }
-
-      results.add(
-        AutoUpdateTimer(
-          unitName: c.unit,
-          displayName: c.name,
-          description: c.desc,
-          exists: true,
-          enabled: enabled,
-          active: active,
-          nextRun: nextRun,
-        ),
+        const ['show'],
+        res.stderr.toString().trim(),
+        res.exitCode,
       );
     }
-    return results;
+    return OstreeCommands.parseSystemctlShowTimers(res.stdout.toString());
+  }
+
+  @override
+  Future<UupdStatus> fetchUupdStatus() async {
+    var available = File('/usr/bin/uupd').existsSync();
+    if (!available) {
+      try {
+        final which = await _runWithTimeout('which', const ['uupd']);
+        available = which.exitCode == 0;
+      } catch (_) {}
+    }
+    if (!available) {
+      return const UupdStatus(available: false, canRunPasswordless: false);
+    }
+
+    var canRunPasswordless = false;
+    try {
+      final show = await _runWithTimeout(
+        'systemctl',
+        const ['show', 'uupd-manual.service', '-p', 'LoadState'],
+      );
+      if (show.exitCode == 0 &&
+          show.stdout.toString().contains('LoadState=loaded')) {
+        canRunPasswordless = true;
+      }
+    } catch (_) {}
+
+    List<String> recentLogs = const [];
+    String? summary;
+    try {
+      final j = await _runWithTimeout(
+        'journalctl',
+        const [
+          '-u',
+          'uupd.service',
+          '-u',
+          'uupd-manual.service',
+          '-n',
+          '20',
+          '--no-pager',
+        ],
+      );
+      if (j.exitCode == 0) {
+        final lines = j.stdout
+            .toString()
+            .split('\n')
+            .map((l) => l.trimRight())
+            .where((l) => l.isNotEmpty)
+            .toList();
+        recentLogs = lines;
+        if (lines.isNotEmpty) {
+          summary = lines.last;
+        }
+      }
+    } catch (_) {}
+
+    return UupdStatus(
+      available: true,
+      canRunPasswordless: canRunPasswordless,
+      lastRunSummary: summary,
+      recentLogs: recentLogs,
+    );
   }
 
   @override
@@ -196,99 +258,207 @@ class RealSystemBackend implements SystemBackend {
   Stream<CommandOutputChunk> runCommand(CommandSpec spec) {
     final controller = StreamController<CommandOutputChunk>();
 
-    Future<void>(() async {
-      try {
-        final proc = await _startHost(
-          spec.effectiveExecutable,
-          spec.effectiveArgs,
-        );
-
-        final stdoutDone = proc.stdout
-            .transform(utf8.decoder)
-            .transform(const LineSplitter())
-            .listen(
-              (line) => controller.add(CommandOutputChunk(line: line)),
-              onError: (Object e) => controller.add(
-                CommandOutputChunk(line: e.toString(), isError: true),
+    () async {
+      // Try D-Bus first for supported rpm-ostree mutating operations.
+      if (enableDbus) {
+        final dbusAction = RpmOstreeDbusMapper.resolveAction(spec);
+        if (dbusAction != null) {
+          try {
+            final txAddress = await _dbus.startTransactionAddress(dbusAction);
+            _usingDbus = true;
+            _dbusFallbackReason = null;
+            _activeOpIsDbus = true;
+            controller.add(
+              CommandOutputChunk(
+                line: 'Using rpm-ostree D-Bus (${dbusAction.method.name})',
               ),
-            )
-            .asFuture<void>();
-
-        final stderrDone = proc.stderr
-            .transform(utf8.decoder)
-            .transform(const LineSplitter())
-            .listen(
-              (line) =>
-                  controller.add(CommandOutputChunk(line: line, isError: true)),
-              onError: (Object e) => controller.add(
-                CommandOutputChunk(line: e.toString(), isError: true),
+            );
+            await for (final chunk in _dbus.streamTransaction(txAddress)) {
+              controller.add(chunk);
+            }
+            _activeOpIsDbus = false;
+            await controller.close();
+            return;
+          } catch (e) {
+            _activeOpIsDbus = false;
+            _dbusFallbackReason = e.toString();
+            controller.add(
+              CommandOutputChunk(
+                line: 'D-Bus unavailable ($e); falling back to CLI...',
               ),
-            )
-            .asFuture<void>();
-
-        await Future.wait([stdoutDone, stderrDone]);
-        final code = await proc.exitCode;
-        controller.add(CommandOutputChunk(exitCode: code));
-      } catch (e) {
-        controller.add(
-          CommandOutputChunk(line: 'Failed to start process: $e', isError: true),
-        );
-        controller.add(const CommandOutputChunk(exitCode: 127));
-      } finally {
-        await controller.close();
+            );
+          }
+        }
       }
-    });
+
+      // CLI path (also used for pin, rebase, kargs, systemctl, uupd, etc.)
+      await _runCliCommand(spec, controller);
+    }();
 
     return controller.stream;
+  }
+
+  Future<void> _runCliCommand(
+    CommandSpec spec,
+    StreamController<CommandOutputChunk> controller,
+  ) async {
+    Process? journalProc;
+    try {
+      final isUupdUnit = spec.executable == 'systemctl' &&
+          spec.args.length >= 2 &&
+          spec.args[0] == 'start' &&
+          spec.args[1] == 'uupd-manual.service';
+
+      if (isUupdUnit) {
+        try {
+          journalProc = await Process.start(
+            'journalctl',
+            const ['-u', 'uupd-manual.service', '-f', '-n', '0', '--no-pager'],
+          );
+          _activeJournalProcess = journalProc;
+          journalProc.stdout
+              .transform(utf8.decoder)
+              .transform(const LineSplitter())
+              .listen(
+                (line) {
+                  if (!controller.isClosed) {
+                    controller.add(CommandOutputChunk(line: line));
+                  }
+                },
+                onError: (_) {},
+              );
+        } catch (_) {}
+      }
+
+      final process = await Process.start(
+        spec.effectiveExecutable,
+        spec.effectiveArgs,
+      );
+      _activeProcess = process;
+
+      final stdoutSplitter = LineProgressSplitter();
+      final stderrSplitter = LineProgressSplitter();
+
+      final stdoutDone = process.stdout
+          .transform(utf8.decoder)
+          .listen((chunk) {
+            for (final item in stdoutSplitter.add(chunk)) {
+              if (!controller.isClosed) {
+                controller.add(
+                  CommandOutputChunk(
+                    line: item.line,
+                    replaceLastLine: item.replaceLast,
+                  ),
+                );
+              }
+            }
+          })
+          .asFuture<void>();
+
+      final stderrDone = process.stderr
+          .transform(utf8.decoder)
+          .listen((chunk) {
+            for (final item in stderrSplitter.add(chunk)) {
+              if (!controller.isClosed) {
+                controller.add(
+                  CommandOutputChunk(
+                    line: item.line,
+                    isError: true,
+                    replaceLastLine: item.replaceLast,
+                  ),
+                );
+              }
+            }
+          })
+          .asFuture<void>();
+
+      final code = await process.exitCode;
+      await Future.wait([stdoutDone, stderrDone]);
+
+      for (final item in stdoutSplitter.flush()) {
+        if (!controller.isClosed) {
+          controller.add(
+            CommandOutputChunk(
+              line: item.line,
+              replaceLastLine: item.replaceLast,
+            ),
+          );
+        }
+      }
+      for (final item in stderrSplitter.flush()) {
+        if (!controller.isClosed) {
+          controller.add(
+            CommandOutputChunk(
+              line: item.line,
+              isError: true,
+              replaceLastLine: item.replaceLast,
+            ),
+          );
+        }
+      }
+
+      if (!controller.isClosed) {
+        controller.add(CommandOutputChunk(exitCode: code));
+      }
+    } catch (e) {
+      if (!controller.isClosed) {
+        controller.add(CommandOutputChunk(line: e.toString(), isError: true));
+        controller.add(const CommandOutputChunk(exitCode: 1));
+      }
+    } finally {
+      _activeProcess = null;
+      if (journalProc != null) {
+        journalProc.kill(ProcessSignal.sigterm);
+        if (_activeJournalProcess == journalProc) {
+          _activeJournalProcess = null;
+        }
+      }
+      if (!controller.isClosed) {
+        await controller.close();
+      }
+    }
+  }
+
+  @override
+  Future<void> cancelActiveOperation() async {
+    if (_activeOpIsDbus) {
+      await _dbus.cancelActiveTransaction();
+    }
+    _activeProcess?.kill(ProcessSignal.sigterm);
+    _activeJournalProcess?.kill(ProcessSignal.sigterm);
+  }
+
+  @override
+  Future<void> dispose() async {
+    await cancelActiveOperation();
+    await _dbus.dispose();
   }
 }
 
 class DemoSystemBackend implements SystemBackend {
-  DemoSystemBackend({
-    this.fixtureDir = 'test/fixtures',
-  });
+  DemoSystemBackend({this.fixtureDir});
 
-  /// Finds the fixtures in the current project or above a built executable.
-  static String defaultFixtureDir() {
-    const relative = 'test/fixtures';
-    bool exists(String dir) =>
-        File('$dir/rpmostree-status.json').existsSync() &&
-        File('$dir/kargs.txt').existsSync();
-
-    if (exists(relative)) return relative;
-    var dir = File(Platform.resolvedExecutable).parent;
-    while (true) {
-      final bundled = '${dir.path}/data/flutter_assets/test/fixtures';
-      if (exists(bundled)) return bundled;
-      final candidate = '${dir.path}/$relative';
-      if (exists(candidate)) return candidate;
-      final parent = dir.parent;
-      if (parent.path == dir.path) break;
-      dir = parent;
-    }
-    return relative;
-  }
-
-  final String fixtureDir;
+  final String? fixtureDir;
 
   OstreeStatus? _status;
   List<String>? _kargs;
-  List<PackageDiffEntry>? _diff;
+  bool _cancelRequested = false;
+
   List<AutoUpdateTimer> _timers = const [
     AutoUpdateTimer(
       unitName: 'uupd.timer',
-      displayName: 'Universal Blue Auto-Updater (uupd)',
-      description: 'Bazzite automatic OS, Flatpak, and container update timer',
+      displayName: 'Universal Update (uupd)',
+      description:
+          'Bazzite automatic update timer (system, Flatpaks, Distrobox, Brew)',
       exists: true,
       enabled: true,
       active: true,
-      nextRun: 'Wed 2026-12-30 04:00:00 EST',
+      nextRun: 'Wed 2026-12-30 23:00:00 EST',
     ),
     AutoUpdateTimer(
       unitName: 'rpm-ostreed-automatic.timer',
-      displayName: 'rpm-ostree Automatic Updates',
-      description:
-          'Systemd timer that stages rpm-ostree upgrades in the background',
+      displayName: 'rpm-ostreed Automatic Updates',
+      description: 'Built-in rpm-ostree automatic staging timer',
       exists: true,
       enabled: false,
       active: false,
@@ -299,9 +469,31 @@ class DemoSystemBackend implements SystemBackend {
   bool get isDemoMode => true;
 
   @override
+  String get activeBackendLabel => 'Demo (fixture data)';
+
+  @override
+  Stream<void> get statusChanges => const Stream<void>.empty();
+
+  @override
+  bool get hasPushStatusUpdates => false;
+
+  Future<String> _readFixture(String diskName, String assetPath) async {
+    if (fixtureDir != null) {
+      final f = File('$fixtureDir/$diskName');
+      if (f.existsSync()) {
+        return f.readAsStringSync();
+      }
+    }
+    return rootBundle.loadString(assetPath);
+  }
+
+  @override
   Future<OstreeStatus> fetchStatus() async {
     if (_status != null) return _status!;
-    final raw = File('$fixtureDir/rpmostree-status.json').readAsStringSync();
+    final raw = await _readFixture(
+      'rpmostree-status.json',
+      'assets/demo/status.json',
+    );
     _status = OstreeStatus.fromJsonString(raw);
     return _status!;
   }
@@ -309,7 +501,7 @@ class DemoSystemBackend implements SystemBackend {
   @override
   Future<List<String>> fetchKargs() async {
     if (_kargs != null) return List<String>.from(_kargs!);
-    final raw = File('$fixtureDir/kargs.txt').readAsStringSync();
+    final raw = await _readFixture('kargs.txt', 'assets/demo/kargs.txt');
     _kargs = OstreeCommands.parseKargs(raw);
     return List<String>.from(_kargs!);
   }
@@ -319,89 +511,142 @@ class DemoSystemBackend implements SystemBackend {
     String? fromCommit,
     String? toCommit,
   }) async {
-    if (_diff != null) return _diff!;
-    final file = File('$fixtureDir/status-verbose.txt');
-    if (file.existsSync()) {
-      final raw = file.readAsStringSync();
-      _diff = OstreeCommands.parseDbDiff(raw);
-    } else {
-      _diff = const [];
+    if (fixtureDir != null) {
+      final f = File('$fixtureDir/status-verbose.txt');
+      if (f.existsSync()) {
+        return OstreeCommands.parseDbDiff(f.readAsStringSync());
+      }
     }
-    return _diff!;
+    return const [
+      PackageDiffEntry(
+        name: 'kernel',
+        changeType: PackageChangeType.upgraded,
+        oldVersion: '6.17.7-ba20.fc43',
+        newVersion: '6.17.7-ba22.fc43',
+      ),
+      PackageDiffEntry(
+        name: 'mesa-dri-drivers',
+        changeType: PackageChangeType.upgraded,
+        oldVersion: '25.2.7-2.fc43',
+        newVersion: '25.2.7-3.fc43',
+      ),
+      PackageDiffEntry(
+        name: 'steam',
+        changeType: PackageChangeType.upgraded,
+        oldVersion: '1.0.0.84-1.fc43',
+        newVersion: '1.0.0.85-1.fc43',
+      ),
+    ];
   }
 
   @override
-  Future<List<AutoUpdateTimer>> fetchAutoUpdateTimers() async {
-    return List<AutoUpdateTimer>.from(_timers);
-  }
+  Future<List<AutoUpdateTimer>> fetchAutoUpdateTimers() async =>
+      List<AutoUpdateTimer>.from(_timers);
+
+  @override
+  Future<UupdStatus> fetchUupdStatus() async => const UupdStatus(
+        available: true,
+        canRunPasswordless: true,
+        lastRunSummary: 'Dec 30 06:00:14 bazzite uupd[4102]: All updates completed successfully',
+        recentLogs: [
+          'Dec 30 05:59:10 bazzite uupd[4102]: Starting universal update...',
+          'Dec 30 05:59:24 bazzite uupd[4102]: System image up to date',
+          'Dec 30 05:59:48 bazzite uupd[4102]: Updated 2 Flatpak runtimes',
+          'Dec 30 06:00:14 bazzite uupd[4102]: All updates completed successfully',
+        ],
+      );
 
   @override
   Future<List<GhcrTag>> fetchRegistryTags(
     String repository, {
     String registry = 'ghcr.io',
   }) async {
-    // Demo mode uses fixtures first so UI/tests never hang on network.
-    final fixtureFile = File('$fixtureDir/ghcr-tags.json');
-    if (fixtureFile.existsSync()) {
-      try {
-        final raw = fixtureFile.readAsStringSync();
-        final decoded = jsonDecode(raw);
-        if (decoded is List) {
-          return decoded
-              .map((e) => GhcrTag.parse(e.toString()))
-              .toList()
-            ..sort(GhcrTag.compareNewestFirst);
-        }
-      } catch (_) {}
-    }
-    return [
+    const sampleTags = [
       'stable',
       'testing',
       'unstable',
-      'unstable-45.20261221',
-      'unstable-45.20261118',
-      'unstable-45.20261021.3',
-      'testing-45.20261229',
-      'stable-44.20261012.1',
-    ].map(GhcrTag.parse).toList()
+      'stable-43',
+      'testing-43',
+      'unstable-43',
+      '43.20261229.1',
+      '43.20261228.0',
+      '43.20261227.0',
+      'testing-43.20261229.1',
+      'testing-43.20261228.0',
+      'unstable-43.20261229.1',
+      'unstable-43.20261228.0',
+      'unstable-43.20261227.0',
+    ];
+    final parsed = sampleTags.map(GhcrTag.parse).toList()
       ..sort(GhcrTag.compareNewestFirst);
+    return parsed;
   }
 
   @override
   Stream<CommandOutputChunk> runCommand(CommandSpec spec) async* {
-    yield CommandOutputChunk(line: '[demo] Executing: ${spec.displayCommand}');
-    await Future<void>.delayed(const Duration(milliseconds: 120));
+    _cancelRequested = false;
+    yield CommandOutputChunk(
+      line: '[DEMO] Starting: ${spec.description}',
+      progressPercent: 5,
+      progressLabel: spec.description,
+    );
+
+    const steps = <(double, String)>[
+      (25, 'Pulling image manifest...'),
+      (55, 'Receiving objects: 142/256 (55%)'),
+      (85, 'Checking out tree and staging deployment...'),
+    ];
+    for (final (pct, label) in steps) {
+      await Future<void>.delayed(const Duration(milliseconds: 180));
+      if (_cancelRequested) {
+        yield const CommandOutputChunk(
+          line: '[DEMO] Operation cancelled by user.',
+          isError: true,
+        );
+        yield const CommandOutputChunk(exitCode: 130);
+        return;
+      }
+      yield CommandOutputChunk(
+        line: label,
+        replaceLastLine: pct == 55,
+        progressPercent: pct,
+        progressLabel: label,
+      );
+    }
 
     if (spec.executable == 'ostree' &&
         spec.args.length >= 3 &&
         spec.args[0] == 'admin' &&
         spec.args[1] == 'pin') {
       final unpin = spec.args[2] == '--unpin';
-      final idx = int.tryParse(unpin ? spec.args[3] : spec.args[2]) ?? -1;
-      final cur = await fetchStatus();
-      if (idx >= 0 && idx < cur.deployments.length) {
-        final updated = [...cur.deployments];
-        updated[idx] = updated[idx].copyWith(pinned: !unpin);
-        _status = cur.copyWithDeployments(updated);
-        yield CommandOutputChunk(
-          line: 'Deployment $idx is now ${unpin ? 'unpinned' : 'pinned'}.',
-        );
-      }
+      final idx = int.tryParse(spec.args.last) ?? 0;
+      final s = await fetchStatus();
+      final updated = s.deployments
+          .map((d) => d.index == idx ? d.copyWith(pinned: !unpin) : d)
+          .toList();
+      _status = s.copyWithDeployments(updated);
+      yield CommandOutputChunk(
+        line: unpin
+            ? 'Deployment $idx is now unpinned.'
+            : 'Deployment $idx is now pinned.',
+      );
     } else if (spec.executable == 'rpm-ostree' &&
-        spec.args.isNotEmpty &&
+        spec.args.length >= 2 &&
         spec.args[0] == 'upgrade' &&
-        (spec.args.contains('--preview') || spec.args.contains('--check'))) {
+        (spec.args[1] == '--preview' || spec.args[1] == '--check')) {
       yield const CommandOutputChunk(
         line: 'AvailableUpdate:',
       );
       yield const CommandOutputChunk(
-        line: '        Version: unstable-45.20261221 (2026-12-21T05:14:25Z)',
+        line: '        Version: 43.20261230.1 (2026-12-30T08:15:00Z)',
       );
       yield const CommandOutputChunk(
-        line: '         Commit: 30c501b08cbd10d07eeedf4a6b2939a9f0e6331af91a0087cb374b1b97c783e8',
+        line:
+            '         Commit: 30c501b08cbd10d07eeedf4a6b2939a9f0e6331af91a0087cb374b1b97c783e8',
       );
       yield const CommandOutputChunk(
-        line: '         Digest: sha256:738c55e76f5d6553fe756df1f228327eb3cc4c07e5e1b79e63e85b3be32c9305',
+        line:
+            '         Digest: sha256:738c55e76f5d6553fe756df1f228327eb3cc4c07e5e1b79e63e85b3be32c9305',
       );
     } else if (spec.executable == 'rpm-ostree' &&
         spec.args.isNotEmpty &&
@@ -442,7 +687,19 @@ class DemoSystemBackend implements SystemBackend {
       yield CommandOutputChunk(line: 'Simulated: ${spec.description}');
     }
 
-    yield const CommandOutputChunk(line: 'Done.');
+    yield const CommandOutputChunk(
+      line: 'Done.',
+      progressPercent: 100,
+      progressLabel: 'Done',
+    );
     yield const CommandOutputChunk(exitCode: 0);
   }
+
+  @override
+  Future<void> cancelActiveOperation() async {
+    _cancelRequested = true;
+  }
+
+  @override
+  Future<void> dispose() async {}
 }

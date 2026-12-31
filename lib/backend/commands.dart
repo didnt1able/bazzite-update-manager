@@ -31,6 +31,13 @@ class OstreeCommands {
             : 'Check for available system updates',
       );
 
+  static const CommandSpec refreshMd = CommandSpec(
+    executable: 'rpm-ostree',
+    args: ['refresh-md'],
+    privileged: false,
+    description: 'Refresh rpm-ostree metadata',
+  );
+
   static const CommandSpec upgrade = CommandSpec(
     executable: 'rpm-ostree',
     args: ['upgrade'],
@@ -73,6 +80,24 @@ class OstreeCommands {
     args: ['cleanup', '-b'],
     privileged: true,
     description: 'Clean temporary base files',
+  );
+
+  /// Passwordless uupd run via systemd unit allowed by uupd.rules polkit rule.
+  static const CommandSpec uupdManualService = CommandSpec(
+    executable: 'systemctl',
+    args: ['start', 'uupd-manual.service'],
+    privileged: false,
+    description: 'Update everything (uupd)',
+    stagesDeployment: true,
+  );
+
+  /// Fallback uupd run when uupd-manual.service is unavailable.
+  static const CommandSpec uupdDirect = CommandSpec(
+    executable: 'uupd',
+    args: [],
+    privileged: true,
+    description: 'Update everything (uupd)',
+    stagesDeployment: true,
   );
 
   static String buildImageRef({
@@ -134,11 +159,43 @@ class OstreeCommands {
     );
   }
 
+  static CommandSpec overrideRemove(List<String> packages) {
+    final clean =
+        packages.map((p) => p.trim()).where((p) => p.isNotEmpty).toList();
+    return CommandSpec(
+      executable: 'rpm-ostree',
+      args: ['override', 'remove', ...clean],
+      privileged: true,
+      description: 'Remove base package(s): ${clean.join(', ')}',
+      stagesDeployment: true,
+    );
+  }
+
+  static CommandSpec overrideReset(List<String> packages) {
+    final clean =
+        packages.map((p) => p.trim()).where((p) => p.isNotEmpty).toList();
+    return CommandSpec(
+      executable: 'rpm-ostree',
+      args: ['override', 'reset', ...clean],
+      privileged: true,
+      description: 'Reset package override(s): ${clean.join(', ')}',
+      stagesDeployment: true,
+    );
+  }
+
   static const CommandSpec resetOverrides = CommandSpec(
     executable: 'rpm-ostree',
     args: ['override', 'reset', '--all'],
     privileged: true,
     description: 'Reset all base package overrides',
+    stagesDeployment: true,
+  );
+
+  static const CommandSpec resetAllPackages = CommandSpec(
+    executable: 'rpm-ostree',
+    args: ['reset'],
+    privileged: true,
+    description: 'Reset all layered packages and overrides',
     stagesDeployment: true,
   );
 
@@ -167,7 +224,7 @@ class OstreeCommands {
 
   /// Replaces a kernel argument.
   /// If [oldArg] and [newArg] share the same key (e.g. foo=1 -> foo=2), uses
-  /// `--replace=foo=1=2`. Otherwise uses `--delete=<oldArg> --append=<newArg>`.
+  /// `--replace=foo=1=2`. Otherwise uses `--delete=oldArg --append=newArg`.
   static CommandSpec replaceKarg(String oldArg, String newArg) {
     final o = oldArg.trim();
     final n = newArg.trim();
@@ -209,6 +266,92 @@ class OstreeCommands {
     description: 'Reboot system now',
   );
 
+  /// Maps well-known pkexec/shell exit codes to human-friendly messages.
+  static String formatExitCodeError(
+    int exitCode, {
+    String? lastStderr,
+    bool wasCancelled = false,
+  }) {
+    if (wasCancelled) return 'Operation cancelled';
+    if (exitCode == 126) return 'Authentication cancelled';
+    if (exitCode == 127) return 'pkexec not found';
+    if (lastStderr != null && lastStderr.trim().isNotEmpty) {
+      return lastStderr.trim();
+    }
+    return 'Command exited with code $exitCode';
+  }
+
+  /// Parses the single batched systemctl show output for uupd.timer and
+  /// rpm-ostreed-automatic.timer.
+  static List<AutoUpdateTimer> parseSystemctlShowTimers(String raw) {
+    const metadata = <String, ({String displayName, String description})>{
+      'uupd.timer': (
+        displayName: 'Universal Update (uupd)',
+        description:
+            'Bazzite automatic update timer (system, Flatpaks, Distrobox, Brew)',
+      ),
+      'rpm-ostreed-automatic.timer': (
+        displayName: 'rpm-ostreed Automatic Updates',
+        description: 'Built-in rpm-ostree automatic staging timer',
+      ),
+    };
+
+    final byUnit = <String, Map<String, String>>{};
+    var current = <String, String>{};
+
+    void commitCurrent() {
+      final id = current['Id'];
+      if (id != null && id.isNotEmpty) {
+        byUnit[id] = current;
+      }
+      current = <String, String>{};
+    }
+
+    for (final rawLine in raw.split('\n')) {
+      final line = rawLine.trim();
+      if (line.isEmpty) {
+        commitCurrent();
+        continue;
+      }
+      final eq = line.indexOf('=');
+      if (eq <= 0) continue;
+      final key = line.substring(0, eq);
+      final val = line.substring(eq + 1);
+      if (key == 'Id' && current.isNotEmpty) {
+        commitCurrent();
+      }
+      current[key] = val;
+    }
+    commitCurrent();
+
+    final results = <AutoUpdateTimer>[];
+    for (final entry in metadata.entries) {
+      final props = byUnit[entry.key];
+      final loadState = props?['LoadState'] ?? 'not-found';
+      final exists = loadState != 'not-found' && loadState.isNotEmpty;
+      final unitFileState = props?['UnitFileState'] ?? '';
+      final activeState = props?['ActiveState'] ?? '';
+      final nextRaw = props?['NextElapseUSecRealtime'] ?? '';
+      final nextRun = (nextRaw.isNotEmpty && nextRaw != 'n/a' && nextRaw != '0')
+          ? nextRaw
+          : null;
+
+      results.add(
+        AutoUpdateTimer(
+          unitName: entry.key,
+          displayName: entry.value.displayName,
+          description: entry.value.description,
+          exists: exists,
+          enabled: exists &&
+              (unitFileState == 'enabled' || unitFileState == 'static'),
+          active: exists && activeState == 'active',
+          nextRun: nextRun,
+        ),
+      );
+    }
+    return results;
+  }
+
   /// Parses whitespace-separated kernel arguments while preserving quoted tokens.
   static List<String> parseKargs(String raw) {
     final result = <String>[];
@@ -237,7 +380,7 @@ class OstreeCommands {
     return result;
   }
 
-  /// Parses `rpm-ostree db diff` or `rpm-ostree status -v` package diff sections.
+  /// Parses rpm-ostree db diff or rpm-ostree status -v package diff sections.
   static List<PackageDiffEntry> parseDbDiff(String output) {
     final entries = <PackageDiffEntry>[];
     PackageChangeType? current;
@@ -271,7 +414,6 @@ class OstreeCommands {
         continue;
       }
 
-      // Stop if we hit a new non-diff field header (e.g. in status -v)
       if (RegExp(r'^[●•*]?\s*[A-Za-z0-9-]+:').hasMatch(rawLine) &&
           !rawLine.startsWith('   ')) {
         current = null;
@@ -323,7 +465,6 @@ class OstreeCommands {
         }
       }
     }
-    // Added or Removed: "<pkg> <version>" or "<pkg>-<version>"
     final spaceIdx = line.indexOf(' ');
     if (spaceIdx != -1) {
       final name = line.substring(0, spaceIdx).trim();
@@ -339,5 +480,54 @@ class OstreeCommands {
     } else {
       entries.add(PackageDiffEntry(name: line, changeType: type));
     }
+  }
+}
+
+/// Splits raw process stdout/stderr text on both newline and carriage return,
+/// collapsing carriage-return progress-bar redraws into in-place replacements.
+class LineProgressSplitter {
+  final StringBuffer _buf = StringBuffer();
+  bool _lastEndedWithCr = false;
+  bool _nextReplacesLast = false;
+
+  List<({String line, bool replaceLast})> add(String chunk) {
+    final out = <({String line, bool replaceLast})>[];
+    for (var i = 0; i < chunk.length; i++) {
+      final c = chunk.codeUnitAt(i);
+      if (c == 0x0D /* CR */) {
+        final text = _buf.toString();
+        _buf.clear();
+        if (text.isNotEmpty) {
+          out.add((line: text, replaceLast: _nextReplacesLast));
+          _nextReplacesLast = true;
+        }
+        _lastEndedWithCr = true;
+      } else if (c == 0x0A /* LF */) {
+        if (_lastEndedWithCr && _buf.isEmpty) {
+          _lastEndedWithCr = false;
+          _nextReplacesLast = false;
+          continue;
+        }
+        final text = _buf.toString();
+        _buf.clear();
+        out.add((line: text, replaceLast: _nextReplacesLast));
+        _lastEndedWithCr = false;
+        _nextReplacesLast = false;
+      } else {
+        _lastEndedWithCr = false;
+        _buf.writeCharCode(c);
+      }
+    }
+    return out;
+  }
+
+  List<({String line, bool replaceLast})> flush() {
+    if (_buf.isEmpty) return const [];
+    final text = _buf.toString();
+    _buf.clear();
+    final replace = _nextReplacesLast;
+    _nextReplacesLast = false;
+    _lastEndedWithCr = false;
+    return [(line: text, replaceLast: replace)];
   }
 }

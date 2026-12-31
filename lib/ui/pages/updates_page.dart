@@ -28,6 +28,14 @@ class _UpdatesPageState extends State<UpdatesPage> {
 
   AppController get c => widget.controller;
 
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      c.ensureDiffLoaded();
+    });
+  }
+
   List<PackageDiffEntry> get _filtered {
     var list = c.diffEntries;
     if (_filter != 'all') {
@@ -54,7 +62,7 @@ class _UpdatesPageState extends State<UpdatesPage> {
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
-      listenable: c,
+      listenable: Listenable.merge([c, c.operationNotifier]),
       builder: (context, _) {
         final staged = c.status?.stagedDeployment;
         final hasOutput = c.checkUpdateOutput != null;
@@ -167,6 +175,162 @@ class _UpdatesPageState extends State<UpdatesPage> {
                 ),
               ),
               const SizedBox(height: AppSpacing.lg),
+              // Cached update banner (from rpm-ostreed)
+              if (c.status?.hasCachedUpdate == true) ...[
+                AppCard(
+                  borderColor: BazziteColors.cyan.withValues(alpha: 0.4),
+                  child: Row(
+                    children: [
+                      const Icon(
+                        Icons.new_releases_outlined,
+                        color: BazziteColors.cyan,
+                        size: 20,
+                      ),
+                      const SizedBox(width: AppSpacing.md),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'Cached update available: ${c.status?.cachedUpdateVersion ?? 'new build'}',
+                              style: AppType.bodyStrong(),
+                            ),
+                            if (c.status?.cachedUpdateTimestamp != null)
+                              Text(
+                                'Built ${formatUtcTimestamp(c.status!.cachedUpdateTimestamp!)}',
+                                style: AppType.caption(),
+                              ),
+                          ],
+                        ),
+                      ),
+                      FilledButton.icon(
+                        onPressed: c.isRunningOperation
+                            ? null
+                            : () => runConfirmedOperation(
+                                  context,
+                                  c,
+                                  title: 'Upgrade Bazzite',
+                                  message:
+                                      'Download and stage the latest OS image. Your current deployment remains intact until you reboot.',
+                                  spec: OstreeCommands.upgrade,
+                                  confirmLabel: 'Upgrade',
+                                  onOpenLog: widget.onOpenLog,
+                                ),
+                        icon: const Icon(Icons.download_rounded, size: 16),
+                        label: const Text('Stage update'),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: AppSpacing.lg),
+              ],
+              // Universal Update (uupd) card
+              if (c.uupdStatus.available) ...[
+                AppCard(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Container(
+                            width: 40,
+                            height: 40,
+                            decoration: BoxDecoration(
+                              color: BazziteColors.cyanSoft,
+                              borderRadius:
+                                  BorderRadius.circular(AppRadius.md),
+                            ),
+                            child: const Icon(
+                              Icons.all_inclusive_rounded,
+                              color: BazziteColors.cyan,
+                              size: 20,
+                            ),
+                          ),
+                          const SizedBox(width: AppSpacing.md),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Row(
+                                  children: [
+                                    Text(
+                                      'Universal Update (uupd)',
+                                      style: AppType.headline(),
+                                    ),
+                                    if (c.uupdStatus.canRunPasswordless) ...[
+                                      const SizedBox(width: AppSpacing.sm),
+                                      const StatusPill(
+                                        label: 'Passwordless',
+                                        color: BazziteColors.green,
+                                        compact: true,
+                                      ),
+                                    ],
+                                  ],
+                                ),
+                                const SizedBox(height: 2),
+                                Text(
+                                  'Updates the OS image, Flatpaks, Distrobox containers, and Homebrew in one pass.',
+                                  style: AppType.caption(),
+                                ),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(width: AppSpacing.md),
+                          FilledButton.tonalIcon(
+                            onPressed: c.isRunningOperation
+                                ? null
+                                : () async {
+                                    final ok = await c.runUupd();
+                                    if (!context.mounted) return;
+                                    ScaffoldMessenger.of(context).showSnackBar(
+                                      SnackBar(
+                                        content: Text(
+                                          ok
+                                              ? 'Universal update (uupd) finished.'
+                                              : (c.lastOperationError ??
+                                                  'Universal update failed.'),
+                                        ),
+                                        action: SnackBarAction(
+                                          label: 'View log',
+                                          onPressed: widget.onOpenLog,
+                                        ),
+                                      ),
+                                    );
+                                  },
+                            icon: const Icon(Icons.bolt_rounded, size: 18),
+                            label: const Text('Update everything'),
+                          ),
+                        ],
+                      ),
+                      if (c.uupdStatus.lastRunSummary != null) ...[
+                        const SizedBox(height: AppSpacing.md),
+                        Container(
+                          width: double.infinity,
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: AppSpacing.md,
+                            vertical: AppSpacing.sm,
+                          ),
+                          decoration: BoxDecoration(
+                            color: BazziteColors.bg,
+                            borderRadius: BorderRadius.circular(AppRadius.sm),
+                            border: Border.all(color: BazziteColors.border),
+                          ),
+                          child: Text(
+                            'Last uupd run: ${c.uupdStatus.lastRunSummary}',
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: AppType.mono(
+                              size: 11.5,
+                              color: BazziteColors.textSecondary,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+                const SizedBox(height: AppSpacing.lg),
+              ],
               // Secondary actions
               Row(
                 crossAxisAlignment: CrossAxisAlignment.start,

@@ -1,0 +1,39 @@
+name: Subset Fonts
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  subset:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Install fonttools
+        run: python3 -m pip install --quiet fonttools
+
+      - name: Subset Inter and JetBrains Mono variable fonts
+        run: |
+          set -euo pipefail
+          UNICODES="U+0020-007E,U+00A0-017F,U+2010-2027,U+2030-205E,U+2190-2199,U+2212,U+2500-257F,U+25A0-25FF,U+2713-2717"
+          pyftsubset assets/fonts/Inter-Variable.ttf --output-file=assets/fonts/Inter-Variable.sub.ttf --unicodes="$UNICODES" --layout-features='*' --name-IDs='*'
+          pyftsubset assets/fonts/JetBrainsMono-Variable.ttf --output-file=assets/fonts/JetBrainsMono-Variable.sub.ttf --unicodes="$UNICODES" --layout-features='*' --name-IDs='*'
+          mv assets/fonts/Inter-Variable.sub.ttf assets/fonts/Inter-Variable.ttf
+          mv assets/fonts/JetBrainsMono-Variable.sub.ttf assets/fonts/JetBrainsMono-Variable.ttf
+          ls -l assets/fonts/*.ttf
+          sha256sum assets/fonts/*.ttf
+
+      - name: Commit and push subsetted fonts
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add assets/fonts/Inter-Variable.ttf assets/fonts/JetBrainsMono-Variable.ttf
+          git commit -m "perf: subset Inter and JetBrains Mono fonts to Latin + UI symbols"
+          git push origin main

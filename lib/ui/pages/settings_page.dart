@@ -106,6 +106,16 @@ class SettingsPage extends StatelessWidget {
                 title: 'System information',
                 children: [
                   SettingsRow(
+                    title: 'Backend',
+                    trailing: Text(
+                      c.activeBackendLabel,
+                      style: AppType.mono(
+                        size: 12,
+                        color: BazziteColors.textSecondary,
+                      ),
+                    ),
+                  ),
+                  SettingsRow(
                     title: 'Mode',
                     trailing: Text(
                       c.isDemoMode ? 'Demo (fixture data)' : 'Live system',

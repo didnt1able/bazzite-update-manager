@@ -17,129 +17,233 @@ class LogPage extends StatefulWidget {
 
 class _LogPageState extends State<LogPage> {
   final _scroll = ScrollController();
-  bool _autoScroll = true;
+  bool _stickToBottom = true;
 
   AppController get c => widget.controller;
 
   @override
   void initState() {
     super.initState();
-    c.addListener(_onLog);
+    _scroll.addListener(_onScroll);
+    c.logNotifier.addListener(_onLogsChanged);
   }
 
   @override
   void dispose() {
-    c.removeListener(_onLog);
+    c.logNotifier.removeListener(_onLogsChanged);
+    _scroll.removeListener(_onScroll);
     _scroll.dispose();
     super.dispose();
   }
 
-  void _onLog() {
-    if (!_autoScroll || !mounted) return;
+  void _onScroll() {
+    if (!_scroll.hasClients) return;
+    final pos = _scroll.position;
+    _stickToBottom = (pos.maxScrollExtent - pos.pixels) < 48;
+  }
+
+  void _onLogsChanged() {
+    if (!_stickToBottom) return;
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!_scroll.hasClients) return;
-      _scroll.animateTo(
-        _scroll.position.maxScrollExtent,
-        duration: const Duration(milliseconds: 180),
-        curve: Curves.easeOut,
-      );
+      if (_scroll.hasClients && _stickToBottom) {
+        _scroll.jumpTo(_scroll.position.maxScrollExtent);
+      }
     });
   }
 
-  Color _colorFor(LogStream stream) => switch (stream) {
-        LogStream.command => BazziteColors.purpleLight,
-        LogStream.stdout => BazziteColors.textSecondary,
-        LogStream.stderr => BazziteColors.amber,
-        LogStream.info => BazziteColors.cyan,
-        LogStream.success => BazziteColors.green,
-        LogStream.error => BazziteColors.red,
-      };
+  Color _streamColor(LogStream s) {
+    return switch (s) {
+      LogStream.command => BazziteColors.purpleLight,
+      LogStream.stdout => BazziteColors.textPrimary,
+      LogStream.stderr => BazziteColors.amber,
+      LogStream.info => BazziteColors.cyan,
+      LogStream.success => BazziteColors.green,
+      LogStream.error => BazziteColors.red,
+    };
+  }
 
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
-      listenable: c,
+      listenable: Listenable.merge([
+        c.logNotifier,
+        c.operationNotifier,
+        c.progressNotifier,
+      ]),
       builder: (context, _) {
-        final logs = c.logs;
-        return PageScaffold(
-          title: 'Log',
-          subtitle:
-              'Live stdout/stderr from rpm-ostree, ostree, and systemctl.',
-          actions: [
-            FilterChip(
-              selected: _autoScroll,
-              label: const Text('Auto-scroll'),
-              onSelected: (v) => setState(() => _autoScroll = v),
-            ),
-            SoftIconButton(
-              icon: Icons.copy_all_rounded,
-              tooltip: 'Copy all',
-              onPressed: logs.isEmpty
-                  ? null
-                  : () {
-                      final text = logs
-                          .map((e) =>
-                              '[${e.timestamp.toIso8601String()}] ${e.text}')
-                          .join('\n');
-                      Clipboard.setData(ClipboardData(text: text));
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(content: Text('Log copied')),
-                      );
-                    },
-            ),
-            SoftIconButton(
-              icon: Icons.delete_outline_rounded,
-              tooltip: 'Clear',
-              onPressed: logs.isEmpty ? null : () => c.clearLogs(),
-            ),
-          ],
-          child: AppCard(
-            padding: EdgeInsets.zero,
-            color: BazziteColors.bg,
-            child: SizedBox(
-              height: 560,
-              child: logs.isEmpty
-                  ? const EmptyState(
-                      icon: Icons.terminal_rounded,
-                      title: 'No operations yet',
-                      message:
-                          'Output from upgrades, rebases, pin/unpin, kargs, and cleanups will stream here.',
-                    )
-                  : ListView.builder(
-                      controller: _scroll,
-                      padding: const EdgeInsets.all(AppSpacing.lg),
-                      itemCount: logs.length,
-                      itemBuilder: (context, i) {
-                        final e = logs[i];
-                        final ts =
-                            '${e.timestamp.hour.toString().padLeft(2, '0')}:'
-                            '${e.timestamp.minute.toString().padLeft(2, '0')}:'
-                            '${e.timestamp.second.toString().padLeft(2, '0')}';
-                        return Padding(
-                          padding: const EdgeInsets.only(bottom: 4),
-                          child: SelectableText.rich(
-                            TextSpan(
-                              children: [
-                                TextSpan(
-                                  text: '$ts  ',
-                                  style: AppType.mono(
-                                    size: 11.5,
-                                    color: BazziteColors.textMuted,
-                                  ),
-                                ),
-                                TextSpan(
-                                  text: e.text,
-                                  style: AppType.mono(
-                                    size: 12.5,
-                                    color: _colorFor(e.stream),
-                                  ),
-                                ),
-                              ],
+        final entries = c.logNotifier.entries;
+        final op = c.operationNotifier.value;
+        final prog = c.progressNotifier.value;
+
+        return Padding(
+          padding: const EdgeInsets.fromLTRB(
+            AppSpacing.page,
+            AppSpacing.xl,
+            AppSpacing.page,
+            AppSpacing.xl,
+          ),
+          child: Center(
+            child: ConstrainedBox(
+              constraints:
+                  const BoxConstraints(maxWidth: AppSpacing.maxContent),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  PageHeader(
+                    title: 'Log',
+                    subtitle:
+                        'Live output from rpm-ostree, D-Bus transactions, uupd, and systemctl.',
+                    actions: [
+                      if (op.isRunning)
+                        OutlinedButton.icon(
+                          onPressed: op.cancelling ? null : c.cancelOperation,
+                          icon: const Icon(Icons.close_rounded, size: 16),
+                          label: Text(
+                            op.cancelling ? 'Cancelling…' : 'Cancel',
+                          ),
+                          style: OutlinedButton.styleFrom(
+                            foregroundColor: BazziteColors.red,
+                            side: BorderSide(
+                              color: BazziteColors.red.withValues(alpha: 0.45),
                             ),
                           ),
-                        );
-                      },
+                        ),
+                      OutlinedButton.icon(
+                        onPressed: entries.isEmpty
+                            ? null
+                            : () {
+                                final text = entries
+                                    .map((e) =>
+                                        '[${formatUtcTimestamp(e.timestamp)}] ${e.text}')
+                                    .join('\n');
+                                Clipboard.setData(ClipboardData(text: text));
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  const SnackBar(
+                                    content: Text('Copied log to clipboard'),
+                                  ),
+                                );
+                              },
+                        icon: const Icon(Icons.copy_rounded, size: 16),
+                        label: const Text('Copy'),
+                      ),
+                      OutlinedButton.icon(
+                        onPressed: entries.isEmpty ? null : c.clearLogs,
+                        icon:
+                            const Icon(Icons.delete_outline_rounded, size: 16),
+                        label: const Text('Clear'),
+                      ),
+                    ],
+                  ),
+                  if (op.isRunning) ...[
+                    AppCard(
+                      padding: const EdgeInsets.all(AppSpacing.md),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              const SizedBox(
+                                width: 14,
+                                height: 14,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                  color: BazziteColors.purpleLight,
+                                ),
+                              ),
+                              const SizedBox(width: AppSpacing.sm),
+                              Expanded(
+                                child: Text(
+                                  prog?.label ?? op.label ?? 'Running…',
+                                  overflow: TextOverflow.ellipsis,
+                                  style: AppType.bodyStrong().copyWith(fontSize: 13),
+                                ),
+                              ),
+                              if (prog?.percent != null)
+                                Text(
+                                  '${prog!.percent!.round()}%',
+                                  style: AppType.mono(
+                                    size: 12,
+                                    color: BazziteColors.purpleLight,
+                                  ),
+                                ),
+                            ],
+                          ),
+                          const SizedBox(height: AppSpacing.sm),
+                          ClipRRect(
+                            borderRadius: BorderRadius.circular(AppRadius.pill),
+                            child: LinearProgressIndicator(
+                              value: prog?.percent != null
+                                  ? (prog!.percent! / 100.0).clamp(0.0, 1.0)
+                                  : null,
+                              minHeight: 5,
+                              backgroundColor: BazziteColors.border,
+                              valueColor: const AlwaysStoppedAnimation<Color>(
+                                BazziteColors.purpleLight,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
+                    const SizedBox(height: AppSpacing.md),
+                  ],
+                  Expanded(
+                    child: Container(
+                      decoration: BoxDecoration(
+                        color: const Color(0xFF0A090F),
+                        borderRadius: BorderRadius.circular(AppRadius.lg),
+                        border: Border.all(color: BazziteColors.border),
+                      ),
+                      child: entries.isEmpty
+                          ? const Center(
+                              child: EmptyState(
+                                icon: Icons.terminal_rounded,
+                                title: 'No output yet',
+                                message:
+                                    'Run a check, update, pin, rebase, or uupd action to follow it here.',
+                              ),
+                            )
+                          : SelectionArea(
+                              child: ListView.builder(
+                                controller: _scroll,
+                                padding: const EdgeInsets.all(AppSpacing.lg),
+                                itemCount: entries.length,
+                                itemBuilder: (context, i) {
+                                  final e = entries[i];
+                                  return Padding(
+                                    padding:
+                                        const EdgeInsets.symmetric(vertical: 2),
+                                    child: Text.rich(
+                                      TextSpan(
+                                        children: [
+                                          TextSpan(
+                                            text:
+                                                '${e.timestamp.toLocal().hour.toString().padLeft(2, '0')}:'
+                                                '${e.timestamp.toLocal().minute.toString().padLeft(2, '0')}:'
+                                                '${e.timestamp.toLocal().second.toString().padLeft(2, '0')}  ',
+                                            style: AppType.mono(
+                                              size: 12,
+                                              color: BazziteColors.textMuted,
+                                            ),
+                                          ),
+                                          TextSpan(
+                                            text: e.text,
+                                            style: AppType.mono(
+                                              size: 12.5,
+                                              color: _streamColor(e.stream),
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  );
+                                },
+                              ),
+                            ),
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
         );

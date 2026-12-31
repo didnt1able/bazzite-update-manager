@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../backend/commands.dart';
+import '../models/ostree_models.dart';
 import '../state/app_controller.dart';
 import '../theme/bazzite_theme.dart';
 import 'pages/kargs_page.dart';
@@ -77,6 +78,7 @@ class _AppShellState extends State<AppShell> {
   void initState() {
     super.initState();
     _pageIndex = widget.initialPageIndex.clamp(0, _destinations.length - 1);
+    _triggerLazyLoadForPage(_pageIndex);
     widget.controller.addListener(_onController);
     if (widget.initialDialog != null) {
       WidgetsBinding.instance.addPostFrameCallback((_) => _openInitialDialog());
@@ -123,7 +125,20 @@ class _AppShellState extends State<AppShell> {
     if (mounted) setState(() {});
   }
 
-  void _openLog() => setState(() => _pageIndex = 6);
+  void _triggerLazyLoadForPage(int index) {
+    if (index == 1) {
+      widget.controller.ensureDiffLoaded();
+    } else if (index == 2) {
+      widget.controller.ensureRegistryTagsLoaded();
+    }
+  }
+
+  void _selectPage(int index) {
+    setState(() => _pageIndex = index);
+    _triggerLazyLoadForPage(index);
+  }
+
+  void _openLog() => _selectPage(6);
 
   Widget _pageFor(int index) {
     final c = widget.controller;
@@ -153,7 +168,7 @@ class _AppShellState extends State<AppShell> {
           _Sidebar(
             destinations: _destinations,
             selectedIndex: _pageIndex,
-            onSelect: (i) => setState(() => _pageIndex = i),
+            onSelect: _selectPage,
             version: booted?.version,
             channel: booted?.tag,
             daemonState: c.status?.daemonState ?? '…',
@@ -163,11 +178,22 @@ class _AppShellState extends State<AppShell> {
           Expanded(
             child: Column(
               children: [
-                if (c.isRunningOperation)
-                  _RunningOperationBar(
-                    label: c.activeOperationLabel ?? 'Running…',
-                    onOpenLog: _openLog,
-                  ),
+                ValueListenableBuilder<OperationState>(
+                  valueListenable: c.operationNotifier,
+                  builder: (context, op, _) {
+                    if (!op.isRunning) return const SizedBox.shrink();
+                    return ValueListenableBuilder<OperationProgress?>(
+                      valueListenable: c.progressNotifier,
+                      builder: (context, prog, _) => _RunningOperationBar(
+                        label: op.label ?? 'Running…',
+                        progress: prog,
+                        cancelling: op.cancelling,
+                        onCancel: c.cancelOperation,
+                        onOpenLog: _openLog,
+                      ),
+                    );
+                  },
+                ),
                 Expanded(
                   child: AnimatedSwitcher(
                     duration: const Duration(milliseconds: 220),
@@ -416,38 +442,112 @@ class _RunningOperationBar extends StatelessWidget {
   const _RunningOperationBar({
     required this.label,
     required this.onOpenLog,
+    required this.onCancel,
+    this.progress,
+    this.cancelling = false,
   });
 
   final String label;
+  final OperationProgress? progress;
+  final bool cancelling;
+  final VoidCallback onCancel;
   final VoidCallback onOpenLog;
 
   @override
   Widget build(BuildContext context) {
+    final pct = progress?.percent;
+    final detail = progress?.label;
+    final showDetail = detail != null && detail.isNotEmpty && detail != label;
+
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
       decoration: const BoxDecoration(
         color: BazziteColors.surfaceElevated,
         border: Border(bottom: BorderSide(color: BazziteColors.border)),
       ),
-      child: Row(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
         children: [
-          const SizedBox(
-            width: 16,
-            height: 16,
-            child: CircularProgressIndicator(strokeWidth: 2),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Text(
-              label,
-              overflow: TextOverflow.ellipsis,
-              style: AppType.bodyStrong(),
+          Padding(
+            padding: const EdgeInsets.symmetric(
+              horizontal: AppSpacing.lg,
+              vertical: AppSpacing.sm,
+            ),
+            child: Row(
+              children: [
+                const SizedBox(
+                  width: 15,
+                  height: 15,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2,
+                    color: BazziteColors.purpleLight,
+                  ),
+                ),
+                const SizedBox(width: AppSpacing.md),
+                Expanded(
+                  child: Row(
+                    children: [
+                      Flexible(
+                        child: Text(
+                          cancelling ? 'Cancelling…' : label,
+                          overflow: TextOverflow.ellipsis,
+                          style: AppType.bodyStrong().copyWith(fontSize: 13),
+                        ),
+                      ),
+                      if (showDetail && !cancelling) ...[
+                        const SizedBox(width: AppSpacing.sm),
+                        Flexible(
+                          child: Text(
+                            '— $detail',
+                            overflow: TextOverflow.ellipsis,
+                            style: AppType.caption(),
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+                if (pct != null && !cancelling) ...[
+                  const SizedBox(width: AppSpacing.md),
+                  Text(
+                    '${pct.round()}%',
+                    style: AppType.mono(
+                      size: 12,
+                      color: BazziteColors.purpleLight,
+                    ),
+                  ),
+                ],
+                const SizedBox(width: AppSpacing.md),
+                TextButton(
+                  onPressed: onOpenLog,
+                  child: const Text('View log'),
+                ),
+                const SizedBox(width: AppSpacing.xs),
+                OutlinedButton.icon(
+                  onPressed: cancelling ? null : onCancel,
+                  icon: const Icon(Icons.close_rounded, size: 15),
+                  label: Text(cancelling ? 'Cancelling' : 'Cancel'),
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: BazziteColors.red,
+                    side: BorderSide(
+                      color: BazziteColors.red.withValues(alpha: 0.45),
+                    ),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 6,
+                    ),
+                    minimumSize: const Size(0, 30),
+                  ),
+                ),
+              ],
             ),
           ),
-          TextButton.icon(
-            onPressed: onOpenLog,
-            icon: const Icon(Icons.terminal_rounded, size: 16),
-            label: const Text('View Live Log'),
+          LinearProgressIndicator(
+            value: pct != null ? (pct / 100.0).clamp(0.0, 1.0) : null,
+            minHeight: 2.5,
+            backgroundColor: BazziteColors.border,
+            valueColor: const AlwaysStoppedAnimation<Color>(
+              BazziteColors.purpleLight,
+            ),
           ),
         ],
       ),
