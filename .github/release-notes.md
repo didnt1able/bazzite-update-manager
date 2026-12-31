@@ -2,6 +2,8 @@ Bazzite Update Manager {{VERSION}} is available as a tarball installer and a zst
 
 ## What's new in {{VERSION}}
 
+1.4.1 fixes install.sh in the tarball.
+
 ### Security hardening
 - **Strict input validation & option-injection defense:** Validates deployment indices, RPM package names, OCI/OSTree image references, kernel arguments, commit hashes, and systemd timer units (strict allowlist), rejects leading `-` arguments, and passes `--` option terminators.
 - **Unsigned rebase warning:** Clearly warns before rebasing to any image reference that does not use `ostree-image-signed:`.

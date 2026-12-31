@@ -1,7 +1,7 @@
 name: bazzite_ostree_manager
 description: "Bazzite Update Manager - Flutter desktop GUI for managing rpm-ostree / bootc deployments."
 publish_to: 'none'
-version: 1.4.0+5
+version: 1.4.1+6
 
 environment:
   sdk: ^3.14.4

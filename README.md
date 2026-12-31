@@ -21,8 +21,8 @@ Download the latest release from [GitHub Releases](https://github.com/didnt1able
 ### AppImage (with AppImageUpdate support)
 
 ```bash
-chmod +x Bazzite_Update_Manager-1.4.0-x86_64.AppImage
-./Bazzite_Update_Manager-1.4.0-x86_64.AppImage
+chmod +x Bazzite_Update_Manager-1.4.1-x86_64.AppImage
+./Bazzite_Update_Manager-1.4.1-x86_64.AppImage
 ```
 
 If FUSE is unavailable, pass `--appimage-extract-and-run`.
@@ -54,7 +54,7 @@ To explore the interface without Bazzite and without changing your system:
 
 ```bash
 ./build/linux/x64/release/bundle/bazzite-ostree-manager --demo
-./Bazzite_Update_Manager-1.4.0-x86_64.AppImage --demo
+./Bazzite_Update_Manager-1.4.1-x86_64.AppImage --demo
 ```
 
 Pass `--page=updates` (or `overview`, `rebase`, `packages`, `kargs`, `settings`, `log`) to open a specific page, or `--demo-op` to preview the live progress bar and Cancel controls.

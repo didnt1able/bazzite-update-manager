@@ -41,7 +41,8 @@ trap 'rm -rf "$STAGE"' EXIT
 echo "==> Building reproducible tarball (gzip -9n)"
 mkdir -p "$STAGE/bazzite-ostree-manager/bundle"
 cp -a "$BUNDLE/." "$STAGE/bazzite-ostree-manager/bundle/"
-install -m 0755 packaging/install.sh "$STAGE/bazzite-ostree-manager/install.sh"
+cp packaging/install.sh "$STAGE/bazzite-ostree-manager/install.sh"
+chmod +x "$STAGE/bazzite-ostree-manager/install.sh"
 install -m 0644 packaging/bazzite-ostree-manager.desktop packaging/bazzite-ostree-manager.svg \
   "$STAGE/bazzite-ostree-manager/"
 install -m 0644 LICENSE "$STAGE/bazzite-ostree-manager/"
