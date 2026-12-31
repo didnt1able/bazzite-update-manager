@@ -84,7 +84,7 @@ jobs:
         run: flutter build linux --release
 
       - name: Build tarball and AppImage
-        run: ./scripts/package-all.sh --skip-build "$GITHUB_WORKSPACE/dist-packages"
+        run: bash scripts/package-all.sh --skip-build "$GITHUB_WORKSPACE/dist-packages"
 
       - name: Verify packages
         shell: bash
