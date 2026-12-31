@@ -23,13 +23,24 @@ mv "${STAGE_DIR}" "${APP_DIR}"
 ln -sfn "${APP_DIR}/bazzite-ostree-manager" "${BIN_DIR}/bazzite-ostree-manager"
 install -m 0644 "${SCRIPT_DIR}/bazzite-ostree-manager.svg" "${ICON_DIR}/bazzite-ostree-manager.svg"
 
-# Escape Exec path safely per the Freedesktop Desktop Entry specification
-# (no sed delimiter/backreference injection even if $HOME has special chars).
+# Desktop Entry Exec quoting: escape backslash, double quote, dollar and
+# backtick, then account for the desktop-file value escaping layer.
+# Double percent signs so they are not treated as field codes.
 EXEC_PATH="${APP_DIR}/bazzite-ostree-manager"
-ESCAPED_EXEC="${EXEC_PATH//\\/\\\\}"
-ESCAPED_EXEC="${ESCAPED_EXEC//\"/\\\"}"
-ESCAPED_EXEC="${ESCAPED_EXEC//\$/\\\$}"
-ESCAPED_EXEC="${ESCAPED_EXEC//`/\\`}"
+BS='\'
+ESCAPED_EXEC=''
+for (( i=0; i<${#EXEC_PATH}; i++ )); do
+  ch="${EXEC_PATH:i:1}"
+  if [[ "$ch" == "$BS" ]]; then
+    ESCAPED_EXEC+="$BS$BS$BS$BS"
+  elif [[ "$ch" == '"' || "$ch" == '$' || "$ch" == '`' ]]; then
+    ESCAPED_EXEC+="$BS$BS$ch"
+  elif [[ "$ch" == '%' ]]; then
+    ESCAPED_EXEC+='%%'
+  else
+    ESCAPED_EXEC+="$ch"
+  fi
+done
 
 DESKTOP_TMP="$(mktemp "${DESKTOP_DIR}/.bazzite-ostree-manager.desktop.XXXXXX")"
 while IFS= read -r line || [[ -n "$line" ]]; do
