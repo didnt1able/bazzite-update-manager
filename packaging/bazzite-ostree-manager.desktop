@@ -1,5 +1,5 @@
 [Desktop Entry]
-Version=1.1.0
+Version=1.0
 Type=Application
 Name=Bazzite Update Manager
 Comment=Manage Bazzite rpm-ostree and bootc deployments, updates, rebases, packages, and kernel arguments
