@@ -25,8 +25,15 @@ class _UpdatesPageState extends State<UpdatesPage> {
   String _query = '';
   String? _fromCommit;
   String? _toCommit;
+  final _diffScrollCtrl = ScrollController();
 
   AppController get c => widget.controller;
+
+  @override
+  void dispose() {
+    _diffScrollCtrl.dispose();
+    super.dispose();
+  }
 
   @override
   void initState() {
@@ -64,6 +71,7 @@ class _UpdatesPageState extends State<UpdatesPage> {
     return ListenableBuilder(
       listenable: Listenable.merge([c, c.operationNotifier]),
       builder: (context, _) {
+        final filteredDiff = _filtered;
         final staged = c.status?.stagedDeployment;
         final hasOutput = c.checkUpdateOutput != null;
         final lastChecked = c.lastCheckedAt;
@@ -331,11 +339,12 @@ class _UpdatesPageState extends State<UpdatesPage> {
                 ),
                 const SizedBox(height: AppSpacing.lg),
               ],
-              // Secondary actions
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Expanded(
+              // Secondary actions (equal-height cards)
+              IntrinsicHeight(
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Expanded(
                     child: AppCard(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -482,6 +491,7 @@ class _UpdatesPageState extends State<UpdatesPage> {
                   ),
                 ],
               ),
+              ),
               const SizedBox(height: AppSpacing.xl),
               SectionLabel('Package diff'),
               AppCard(
@@ -542,15 +552,15 @@ class _UpdatesPageState extends State<UpdatesPage> {
                             (id: 'all', label: 'All (${c.diffEntries.length})'),
                             (
                               id: 'upgraded',
-                              label: 'Up (${_count(PackageChangeType.upgraded)})'
+                              label: 'Upgraded (${_count(PackageChangeType.upgraded)})'
                             ),
                             (
                               id: 'added',
-                              label: '+${_count(PackageChangeType.added)}'
+                              label: 'Added (${_count(PackageChangeType.added)})'
                             ),
                             (
                               id: 'removed',
-                              label: '−${_count(PackageChangeType.removed)}'
+                              label: 'Removed (${_count(PackageChangeType.removed)})'
                             ),
                           ],
                         ),
@@ -565,7 +575,7 @@ class _UpdatesPageState extends State<UpdatesPage> {
                     else if (c.diffError != null)
                       Text(c.diffError!,
                           style: AppType.body(color: BazziteColors.red))
-                    else if (_filtered.isEmpty)
+                    else if (filteredDiff.isEmpty)
                       const EmptyState(
                         icon: Icons.compare_arrows_rounded,
                         title: 'No package changes',
@@ -575,15 +585,23 @@ class _UpdatesPageState extends State<UpdatesPage> {
                     else
                       ConstrainedBox(
                         constraints: const BoxConstraints(maxHeight: 420),
-                        child: ListView.separated(
-                          shrinkWrap: true,
-                          itemCount: _filtered.length,
+                        child: RepaintBoundary(
+                          child: Scrollbar(
+                            controller: _diffScrollCtrl,
+                            thumbVisibility: true,
+                            child: ListView.separated(
+                              controller: _diffScrollCtrl,
+                              shrinkWrap: true,
+                              padding: const EdgeInsets.only(right: AppSpacing.sm),
+                          itemCount: filteredDiff.length,
                           separatorBuilder: (_, _) =>
                               const Divider(height: 1),
                           itemBuilder: (context, i) {
-                            final e = _filtered[i];
+                            final e = filteredDiff[i];
                             return _DiffRow(entry: e);
                           },
+                            ),
+                          ),
                         ),
                       ),
                   ],

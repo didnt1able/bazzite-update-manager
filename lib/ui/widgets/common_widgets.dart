@@ -339,7 +339,13 @@ class SoftIconButton extends StatelessWidget {
     return IconButton(
       onPressed: onPressed,
       tooltip: tooltip,
-      icon: Icon(icon, size: 18, color: color ?? BazziteColors.textSecondary),
+      icon: Icon(
+        icon,
+        size: 18,
+        color: onPressed == null
+            ? (color ?? BazziteColors.textSecondary).withValues(alpha: 0.32)
+            : (color ?? BazziteColors.textSecondary),
+      ),
       style: IconButton.styleFrom(
         hoverColor: BazziteColors.surfaceHover,
         shape: RoundedRectangleBorder(
@@ -615,6 +621,7 @@ Future<bool> confirmCommandDialog(
   required CommandSpec spec,
   String confirmLabel = 'Confirm',
   bool destructive = false,
+  String? warningBanner,
 }) async {
   final result = await showDialog<bool>(
     context: context,
@@ -646,12 +653,44 @@ Future<bool> confirmCommandDialog(
       ),
       content: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 520),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(message, style: AppType.body()),
-            const SizedBox(height: AppSpacing.lg),
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              if (warningBanner != null && warningBanner.isNotEmpty) ...[
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.all(AppSpacing.md),
+                  decoration: BoxDecoration(
+                    color: BazziteColors.amberSoft,
+                    borderRadius: BorderRadius.circular(AppRadius.md),
+                    border: Border.all(
+                      color: BazziteColors.amber.withValues(alpha: 0.45),
+                    ),
+                  ),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Icon(
+                        Icons.gpp_maybe_outlined,
+                        color: BazziteColors.amber,
+                        size: 20,
+                      ),
+                      const SizedBox(width: AppSpacing.sm),
+                      Expanded(
+                        child: Text(
+                          warningBanner,
+                          style: AppType.label(color: BazziteColors.amber),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: AppSpacing.md),
+              ],
+              Text(message, style: AppType.body()),
+              const SizedBox(height: AppSpacing.lg),
             Text('Command', style: AppType.caption()),
             const SizedBox(height: AppSpacing.xs),
             Container(
@@ -673,11 +712,12 @@ Future<bool> confirmCommandDialog(
             if (spec.privileged) ...[
               const SizedBox(height: AppSpacing.sm),
               Text(
-                'Requires administrator authentication via PolicyKit (pkexec).',
+                'May require administrator authorization via PolicyKit.',
                 style: AppType.caption(),
               ),
             ],
-          ],
+            ],
+          ),
         ),
       ),
       actionsPadding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
@@ -688,7 +728,10 @@ Future<bool> confirmCommandDialog(
         ),
         FilledButton(
           style: destructive
-              ? FilledButton.styleFrom(backgroundColor: BazziteColors.red)
+              ? FilledButton.styleFrom(
+                  backgroundColor: BazziteColors.redStrong,
+                  foregroundColor: Colors.white,
+                )
               : null,
           onPressed: () => Navigator.of(ctx).pop(true),
           child: Text(confirmLabel),
@@ -707,6 +750,7 @@ Future<void> runConfirmedOperation(
   required CommandSpec spec,
   String confirmLabel = 'Run',
   bool destructive = false,
+  String? warningBanner,
   VoidCallback? onOpenLog,
 }) async {
   if (controller.isRunningOperation) {
@@ -728,6 +772,7 @@ Future<void> runConfirmedOperation(
     spec: spec,
     confirmLabel: confirmLabel,
     destructive: destructive,
+    warningBanner: warningBanner,
   );
   if (!ok || !context.mounted) return;
 

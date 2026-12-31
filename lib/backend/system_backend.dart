@@ -7,6 +7,7 @@ import 'package:flutter/services.dart' show rootBundle;
 
 import '../models/ostree_models.dart';
 import 'commands.dart';
+import 'input_validator.dart';
 import 'ghcr_service.dart';
 import 'rpm_ostree_dbus.dart';
 
@@ -55,6 +56,8 @@ class RealSystemBackend implements SystemBackend {
   Process? _activeProcess;
   Process? _activeJournalProcess;
   bool _activeOpIsDbus = false;
+  bool _activeOpCancelRequested = false;
+  bool _activeOpIsRpmOstreeCli = false;
 
   @override
   bool get isDemoMode => false;
@@ -76,17 +79,93 @@ class RealSystemBackend implements SystemBackend {
   @override
   bool get hasPushStatusUpdates => _usingDbus && _dbus.hasSignalSubscription;
 
+  static const int _maxReadOutputBytes = 8 * 1024 * 1024; // 8 MiB
+
+  /// Builds a minimal, sanitized environment for child system commands,
+  /// explicitly excluding AppImage LD_LIBRARY_PATH, LD_PRELOAD, and unrelated
+  /// user secrets.
+  static Map<String, String> _sanitizedEnvironment() {
+    const passthrough = <String>[
+      'LANG',
+      'LC_ALL',
+      'LC_CTYPE',
+      'HOME',
+      'USER',
+      'LOGNAME',
+      'XDG_RUNTIME_DIR',
+      'DBUS_SESSION_BUS_ADDRESS',
+      'DISPLAY',
+      'WAYLAND_DISPLAY',
+      'XAUTHORITY',
+      'TERM',
+    ];
+    final env = <String, String>{
+      'PATH': '/usr/bin:/usr/sbin:/bin:/sbin',
+    };
+    final parent = Platform.environment;
+    for (final key in passthrough) {
+      final value = parent[key];
+      if (value != null && value.isNotEmpty) {
+        env[key] = value;
+      }
+    }
+    return env;
+  }
+
   Future<ProcessResult> _runWithTimeout(
     String executable,
     List<String> args, {
     Duration timeout = readTimeout,
   }) async {
-    return Process.run(executable, args).timeout(
-      timeout,
-      onTimeout: () => throw TimeoutException(
-        '$executable ${args.join(' ')} timed out after ${timeout.inSeconds}s',
-      ),
+    final resolved = TrustedBinaries.resolve(executable);
+    final process = await Process.start(
+      resolved,
+      args,
+      environment: _sanitizedEnvironment(),
+      includeParentEnvironment: false,
     );
+
+    final stdoutBytes = <int>[];
+    final stderrBytes = <int>[];
+    var truncated = false;
+
+    final outSub = process.stdout.listen((chunk) {
+      if (stdoutBytes.length + chunk.length <= _maxReadOutputBytes) {
+        stdoutBytes.addAll(chunk);
+      } else {
+        truncated = true;
+      }
+    });
+    final errSub = process.stderr.listen((chunk) {
+      if (stderrBytes.length + chunk.length <= 512 * 1024) {
+        stderrBytes.addAll(chunk);
+      }
+    });
+
+    try {
+      final exitCode = await process.exitCode.timeout(
+        timeout,
+        onTimeout: () {
+          process.kill(ProcessSignal.sigterm);
+          throw TimeoutException(
+            '$resolved ${args.join(' ')} timed out after ${timeout.inSeconds}s',
+          );
+        },
+      );
+      await Future.wait([outSub.asFuture<void>(), errSub.asFuture<void>()]);
+      const decoder = Utf8Decoder(allowMalformed: true);
+      final outStr = decoder.convert(stdoutBytes);
+      final errStr = decoder.convert(stderrBytes);
+      if (truncated) {
+        throw StateError('$resolved output exceeded ${_maxReadOutputBytes ~/ (1024 * 1024)} MiB');
+      }
+      return ProcessResult(process.pid, exitCode, outStr, errStr);
+    } catch (_) {
+      await outSub.cancel();
+      await errSub.cancel();
+      process.kill(ProcessSignal.sigkill);
+      rethrow;
+    }
   }
 
   @override
@@ -186,13 +265,7 @@ class RealSystemBackend implements SystemBackend {
 
   @override
   Future<UupdStatus> fetchUupdStatus() async {
-    var available = File('/usr/bin/uupd').existsSync();
-    if (!available) {
-      try {
-        final which = await _runWithTimeout('which', const ['uupd']);
-        available = which.exitCode == 0;
-      } catch (_) {}
-    }
+    final available = File(TrustedBinaries.uupd).existsSync();
     if (!available) {
       return const UupdStatus(available: false, canRunPasswordless: false);
     }
@@ -259,6 +332,10 @@ class RealSystemBackend implements SystemBackend {
     final controller = StreamController<CommandOutputChunk>();
 
     () async {
+      _activeOpCancelRequested = false;
+      _activeOpIsRpmOstreeCli =
+          TrustedBinaries.basename(spec.executable) == 'rpm-ostree';
+
       // Try D-Bus first for supported rpm-ostree mutating operations.
       if (enableDbus) {
         final dbusAction = RpmOstreeDbusMapper.resolveAction(spec);
@@ -268,6 +345,9 @@ class RealSystemBackend implements SystemBackend {
             _usingDbus = true;
             _dbusFallbackReason = null;
             _activeOpIsDbus = true;
+            if (_activeOpCancelRequested) {
+              await _dbus.cancelActiveTransaction();
+            }
             controller.add(
               CommandOutputChunk(
                 line: 'Using rpm-ostree D-Bus (${dbusAction.method.name})',
@@ -277,10 +357,22 @@ class RealSystemBackend implements SystemBackend {
               controller.add(chunk);
             }
             _activeOpIsDbus = false;
+            _activeOpIsRpmOstreeCli = false;
             await controller.close();
             return;
           } catch (e) {
             _activeOpIsDbus = false;
+            if (RpmOstreeDbusClient.isNonFallbackError(e)) {
+              controller.add(
+                CommandOutputChunk(
+                  line: e.toString(),
+                  isError: true,
+                ),
+              );
+              controller.add(const CommandOutputChunk(exitCode: 126));
+              await controller.close();
+              return;
+            }
             _dbusFallbackReason = e.toString();
             controller.add(
               CommandOutputChunk(
@@ -291,8 +383,16 @@ class RealSystemBackend implements SystemBackend {
         }
       }
 
+      if (_activeOpCancelRequested) {
+        controller.add(const CommandOutputChunk(exitCode: 130));
+        _activeOpIsRpmOstreeCli = false;
+        await controller.close();
+        return;
+      }
+
       // CLI path (also used for pin, rebase, kargs, systemctl, uupd, etc.)
       await _runCliCommand(spec, controller);
+      _activeOpIsRpmOstreeCli = false;
     }();
 
     return controller.stream;
@@ -304,7 +404,7 @@ class RealSystemBackend implements SystemBackend {
   ) async {
     Process? journalProc;
     try {
-      final isUupdUnit = spec.executable == 'systemctl' &&
+      final isUupdUnit = TrustedBinaries.basename(spec.executable) == 'systemctl' &&
           spec.args.length >= 2 &&
           spec.args[0] == 'start' &&
           spec.args[1] == 'uupd-manual.service';
@@ -312,12 +412,14 @@ class RealSystemBackend implements SystemBackend {
       if (isUupdUnit) {
         try {
           journalProc = await Process.start(
-            'journalctl',
+            TrustedBinaries.journalctl,
             const ['-u', 'uupd-manual.service', '-f', '-n', '0', '--no-pager'],
+            environment: _sanitizedEnvironment(),
+            includeParentEnvironment: false,
           );
           _activeJournalProcess = journalProc;
           journalProc.stdout
-              .transform(utf8.decoder)
+              .transform(const Utf8Decoder(allowMalformed: true))
               .transform(const LineSplitter())
               .listen(
                 (line) {
@@ -333,6 +435,8 @@ class RealSystemBackend implements SystemBackend {
       final process = await Process.start(
         spec.effectiveExecutable,
         spec.effectiveArgs,
+        environment: _sanitizedEnvironment(),
+        includeParentEnvironment: false,
       );
       _activeProcess = process;
 
@@ -340,7 +444,7 @@ class RealSystemBackend implements SystemBackend {
       final stderrSplitter = LineProgressSplitter();
 
       final stdoutDone = process.stdout
-          .transform(utf8.decoder)
+          .transform(const Utf8Decoder(allowMalformed: true))
           .listen((chunk) {
             for (final item in stdoutSplitter.add(chunk)) {
               if (!controller.isClosed) {
@@ -356,7 +460,7 @@ class RealSystemBackend implements SystemBackend {
           .asFuture<void>();
 
       final stderrDone = process.stderr
-          .transform(utf8.decoder)
+          .transform(const Utf8Decoder(allowMalformed: true))
           .listen((chunk) {
             for (final item in stderrSplitter.add(chunk)) {
               if (!controller.isClosed) {
@@ -421,8 +525,17 @@ class RealSystemBackend implements SystemBackend {
 
   @override
   Future<void> cancelActiveOperation() async {
+    _activeOpCancelRequested = true;
     if (_activeOpIsDbus) {
       await _dbus.cancelActiveTransaction();
+    } else if (_activeOpIsRpmOstreeCli) {
+      try {
+        await _runWithTimeout(
+          TrustedBinaries.rpmOstree,
+          const ['cancel'],
+          timeout: const Duration(seconds: 5),
+        );
+      } catch (_) {}
     }
     _activeProcess?.kill(ProcessSignal.sigterm);
     _activeJournalProcess?.kill(ProcessSignal.sigterm);

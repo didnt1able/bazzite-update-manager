@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../backend/commands.dart';
+import '../../backend/input_validator.dart';
 import '../../state/app_controller.dart';
 import '../../theme/bazzite_theme.dart';
 import '../widgets/common_widgets.dart';
@@ -21,6 +22,7 @@ class PackagesPage extends StatefulWidget {
 
 class _PackagesPageState extends State<PackagesPage> {
   final _pkgCtrl = TextEditingController();
+  String? _installError;
 
   AppController get c => widget.controller;
 
@@ -56,9 +58,15 @@ class _PackagesPageState extends State<PackagesPage> {
               ? 'Layer RPM packages onto the base image.'
               : 'Inspecting ${focus.version}',
           actions: [
-            OutlinedButton.icon(
-              onPressed: c.isRunningOperation
-                  ? null
+            Tooltip(
+              message: (focus == null || (removed.isEmpty && overrides.isEmpty))
+                  ? 'No base package overrides to reset'
+                  : 'Reset all base package overrides',
+              child: OutlinedButton.icon(
+                onPressed: c.isRunningOperation ||
+                        focus == null ||
+                        (removed.isEmpty && overrides.isEmpty)
+                    ? null
                   : () => runConfirmedOperation(
                         context,
                         c,
@@ -70,8 +78,9 @@ class _PackagesPageState extends State<PackagesPage> {
                         destructive: true,
                         onOpenLog: widget.onOpenLog,
                       ),
-              icon: const Icon(Icons.restart_alt_rounded, size: 16),
-              label: const Text('Reset overrides'),
+                icon: const Icon(Icons.restart_alt_rounded, size: 16),
+                label: const Text('Reset overrides'),
+              ),
             ),
           ],
           child: Column(
@@ -93,10 +102,18 @@ class _PackagesPageState extends State<PackagesPage> {
                         Expanded(
                           child: TextField(
                             controller: _pkgCtrl,
-                            decoration: const InputDecoration(
+                            onChanged: (_) {
+                              if (_installError != null) {
+                                setState(() => _installError = null);
+                              }
+                            },
+                            decoration: InputDecoration(
                               hintText: 'e.g. tailscale virt-manager tmux',
-                              prefixIcon:
-                                  Icon(Icons.inventory_2_outlined, size: 18),
+                              errorText: _installError,
+                              prefixIcon: const Icon(
+                                Icons.inventory_2_outlined,
+                                size: 18,
+                              ),
                             ),
                           ),
                         ),
@@ -105,8 +122,21 @@ class _PackagesPageState extends State<PackagesPage> {
                           onPressed: c.isRunningOperation
                               ? null
                               : () {
-                                  final pkgs = _parsePackages(_pkgCtrl.text);
-                                  if (pkgs.isEmpty) return;
+                                  final rawPkgs = _parsePackages(_pkgCtrl.text);
+                                  final List<String> pkgs;
+                                  try {
+                                    pkgs = InputValidator.validatePackageList(
+                                      rawPkgs,
+                                    );
+                                    setState(() => _installError = null);
+                                  } on ArgumentError catch (e) {
+                                    setState(
+                                      () => _installError =
+                                          e.message?.toString() ??
+                                              'Invalid package name',
+                                    );
+                                    return;
+                                  }
                                   runConfirmedOperation(
                                     context,
                                     c,
@@ -148,12 +178,13 @@ class _PackagesPageState extends State<PackagesPage> {
                 busy: c.isRunningOperation,
               ),
               const SizedBox(height: AppSpacing.lg),
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Expanded(
-                    child: _MiniStatCard(
-                      title: 'Local RPMs',
+              IntrinsicHeight(
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Expanded(
+                      child: _MiniStatCard(
+                        title: 'Local RPMs',
                       count: local.length,
                       color: BazziteColors.purpleLight,
                       empty: 'No local RPMs layered.',
@@ -181,6 +212,7 @@ class _PackagesPageState extends State<PackagesPage> {
                     ),
                   ),
                 ],
+              ),
               ),
             ],
           ),

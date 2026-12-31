@@ -68,12 +68,10 @@ class _LogPageState extends State<LogPage> {
       listenable: Listenable.merge([
         c.logNotifier,
         c.operationNotifier,
-        c.progressNotifier,
       ]),
       builder: (context, _) {
         final entries = c.logNotifier.entries;
         final op = c.operationNotifier.value;
-        final prog = c.progressNotifier.value;
 
         return Padding(
           padding: const EdgeInsets.fromLTRB(
@@ -135,7 +133,9 @@ class _LogPageState extends State<LogPage> {
                     ],
                   ),
                   if (op.isRunning) ...[
-                    AppCard(
+                    ValueListenableBuilder<OperationProgress?>(
+                      valueListenable: c.progressNotifier,
+                      builder: (context, prog, _) => AppCard(
                       padding: const EdgeInsets.all(AppSpacing.md),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -185,6 +185,7 @@ class _LogPageState extends State<LogPage> {
                         ],
                       ),
                     ),
+                    ),
                     const SizedBox(height: AppSpacing.md),
                   ],
                   Expanded(
@@ -204,8 +205,12 @@ class _LogPageState extends State<LogPage> {
                               ),
                             )
                           : SelectionArea(
-                              child: ListView.builder(
-                                controller: _scroll,
+                              child: RepaintBoundary(
+                                child: Scrollbar(
+                                  controller: _scroll,
+                                  thumbVisibility: true,
+                                  child: ListView.builder(
+                                    controller: _scroll,
                                 padding: const EdgeInsets.all(AppSpacing.lg),
                                 itemCount: entries.length,
                                 itemBuilder: (context, i) {
@@ -238,6 +243,8 @@ class _LogPageState extends State<LogPage> {
                                     ),
                                   );
                                 },
+                                  ),
+                                ),
                               ),
                             ),
                     ),

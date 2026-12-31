@@ -21,26 +21,34 @@ VERSION="$(awk '/^version:/ {split($2, v, "+"); print v[1]}' pubspec.yaml)"
 BUNDLE="$ROOT/build/linux/x64/release/bundle"
 
 command -v tar >/dev/null || { echo "Missing required tool: tar" >&2; exit 1; }
+command -v gzip >/dev/null || { echo "Missing required tool: gzip" >&2; exit 1; }
 
 if [[ "$SKIP_BUILD" == 0 ]]; then
   FLUTTER="${FLUTTER:-flutter}"
   "$FLUTTER" pub get
-  "$FLUTTER" build linux --release
+  "$FLUTTER" build linux --release --split-debug-info="$ROOT/build/debug-symbols"
 fi
 test -x "$BUNDLE/bazzite-ostree-manager"
+
+if command -v strip >/dev/null 2>&1; then
+  strip --strip-unneeded "$BUNDLE/bazzite-ostree-manager" 2>/dev/null || true
+fi
 
 mkdir -p "$OUT"
 STAGE="$(mktemp -d)"
 trap 'rm -rf "$STAGE"' EXIT
 
-echo "==> Building tarball"
+echo "==> Building reproducible tarball (gzip -9n)"
 mkdir -p "$STAGE/bazzite-ostree-manager/bundle"
 cp -a "$BUNDLE/." "$STAGE/bazzite-ostree-manager/bundle/"
-install -m755 packaging/install.sh "$STAGE/bazzite-ostree-manager/install.sh"
-cp packaging/bazzite-ostree-manager.desktop packaging/bazzite-ostree-manager.svg \
+install -m 0755 packaging/install.sh "$STAGE/bazzite-ostree-manager/install.sh"
+install -m 0644 packaging/bazzite-ostree-manager.desktop packaging/bazzite-ostree-manager.svg \
   "$STAGE/bazzite-ostree-manager/"
-cp LICENSE "$STAGE/bazzite-ostree-manager/"
-tar -czf "$OUT/bazzite-ostree-manager-linux-x64.tar.gz" -C "$STAGE" bazzite-ostree-manager
+install -m 0644 LICENSE "$STAGE/bazzite-ostree-manager/"
+
+SOURCE_EPOCH="${SOURCE_DATE_EPOCH:-$(git log -1 --format=%ct 2>/dev/null || echo 0)}"
+tar --sort=name --owner=0 --group=0 --numeric-owner --mtime="@${SOURCE_EPOCH}" \
+  -cf - -C "$STAGE" bazzite-ostree-manager | gzip -9n > "$OUT/bazzite-ostree-manager-linux-x64.tar.gz"
 
 echo "==> Building AppImage"
 bash packaging/appimage/build-appimage.sh "$OUT"

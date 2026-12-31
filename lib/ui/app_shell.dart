@@ -79,7 +79,6 @@ class _AppShellState extends State<AppShell> {
     super.initState();
     _pageIndex = widget.initialPageIndex.clamp(0, _destinations.length - 1);
     _triggerLazyLoadForPage(_pageIndex);
-    widget.controller.addListener(_onController);
     if (widget.initialDialog != null) {
       WidgetsBinding.instance.addPostFrameCallback((_) => _openInitialDialog());
     }
@@ -117,12 +116,7 @@ class _AppShellState extends State<AppShell> {
 
   @override
   void dispose() {
-    widget.controller.removeListener(_onController);
     super.dispose();
-  }
-
-  void _onController() {
-    if (mounted) setState(() {});
   }
 
   void _triggerLazyLoadForPage(int index) {
@@ -157,23 +151,30 @@ class _AppShellState extends State<AppShell> {
   @override
   Widget build(BuildContext context) {
     final c = widget.controller;
-    final booted = c.status?.bootedDeployment;
-    final hasStaged =
-        c.status?.stagedDeployment != null || c.pendingRebootPrompt;
 
     return Scaffold(
       backgroundColor: BazziteColors.bg,
       body: Row(
         children: [
-          _Sidebar(
-            destinations: _destinations,
-            selectedIndex: _pageIndex,
-            onSelect: _selectPage,
-            version: booted?.version,
-            channel: booted?.tag,
-            daemonState: c.status?.daemonState ?? '…',
-            hasStaged: hasStaged,
-            isDemo: c.isDemoMode,
+          RepaintBoundary(
+            child: ListenableBuilder(
+              listenable: c,
+              builder: (context, _) {
+                final booted = c.status?.bootedDeployment;
+                final hasStaged =
+                    c.status?.stagedDeployment != null || c.pendingRebootPrompt;
+                return _Sidebar(
+                  destinations: _destinations,
+                  selectedIndex: _pageIndex,
+                  onSelect: _selectPage,
+                  version: booted?.version,
+                  channel: booted?.tag,
+                  daemonState: c.status?.daemonState ?? '…',
+                  hasStaged: hasStaged,
+                  isDemo: c.isDemoMode,
+                );
+              },
+            ),
           ),
           Expanded(
             child: Column(

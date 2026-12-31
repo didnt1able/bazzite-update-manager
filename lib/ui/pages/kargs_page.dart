@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 
 import '../../backend/commands.dart';
+import '../../backend/input_validator.dart';
 import '../../state/app_controller.dart';
 import '../../theme/bazzite_theme.dart';
 import '../widgets/common_widgets.dart';
@@ -22,6 +23,7 @@ class KargsPage extends StatefulWidget {
 
 class _KargsPageState extends State<KargsPage> {
   final _appendCtrl = TextEditingController();
+  String? _appendError;
   String _query = '';
 
   AppController get c => widget.controller;
@@ -69,6 +71,16 @@ class _KargsPageState extends State<KargsPage> {
     );
     if (newArg == null || newArg.isEmpty || newArg == oldArg) return;
     if (!mounted) return;
+    try {
+      InputValidator.validateKarg(newArg);
+    } on ArgumentError catch (e) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(e.message?.toString() ?? 'Invalid kernel argument'),
+        ),
+      );
+      return;
+    }
     await runConfirmedOperation(
       context,
       c,
@@ -121,9 +133,15 @@ class _KargsPageState extends State<KargsPage> {
                           child: TextField(
                             controller: _appendCtrl,
                             style: AppType.mono(size: 13),
-                            decoration: const InputDecoration(
+                            onChanged: (_) {
+                              if (_appendError != null) {
+                                setState(() => _appendError = null);
+                              }
+                            },
+                            decoration: InputDecoration(
                               hintText:
                                   'e.g. amd_pstate=active or mitigations=off',
+                              errorText: _appendError,
                             ),
                           ),
                         ),
@@ -132,8 +150,20 @@ class _KargsPageState extends State<KargsPage> {
                           onPressed: c.isRunningOperation
                               ? null
                               : () {
-                                  final arg = _appendCtrl.text.trim();
-                                  if (arg.isEmpty) return;
+                                  final String arg;
+                                  try {
+                                    arg = InputValidator.validateKarg(
+                                      _appendCtrl.text,
+                                    );
+                                    setState(() => _appendError = null);
+                                  } on ArgumentError catch (e) {
+                                    setState(
+                                      () => _appendError =
+                                          e.message?.toString() ??
+                                              'Invalid kernel argument',
+                                    );
+                                    return;
+                                  }
                                   runConfirmedOperation(
                                     context,
                                     c,
@@ -233,14 +263,20 @@ class _KargsPageState extends State<KargsPage> {
                                     const SizedBox(width: 8),
                                   ],
                                   Expanded(
-                                    child: SelectableText(
-                                      arg,
-                                      style: AppType.mono(
-                                        size: 13,
-                                        color: BazziteColors.purpleLight,
+                                    child: Tooltip(
+                                      message: arg,
+                                      child: Text(
+                                        arg,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: AppType.mono(
+                                          size: 13,
+                                          color: BazziteColors.purpleLight,
+                                        ),
                                       ),
                                     ),
                                   ),
+                                  const SizedBox(width: AppSpacing.md),
                                   SoftIconButton(
                                     icon: Icons.copy_rounded,
                                     tooltip: 'Copy',

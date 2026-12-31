@@ -118,7 +118,7 @@ class SettingsPage extends StatelessWidget {
                   SettingsRow(
                     title: 'Mode',
                     trailing: Text(
-                      c.isDemoMode ? 'Demo (fixture data)' : 'Live system',
+                      c.isDemoMode ? 'Demo mode' : 'Live system',
                       style: AppType.caption(),
                     ),
                   ),

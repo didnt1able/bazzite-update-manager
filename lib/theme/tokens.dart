@@ -41,11 +41,12 @@ class BazziteColors {
   static const Color cyan = Color(0xFF38BDF8);
   static const Color cyanSoft = Color(0x1A38BDF8);
   static const Color red = Color(0xFFF87171);
+  static const Color redStrong = Color(0xFFDC2626);
   static const Color redSoft = Color(0x1AF87171);
 
   static const Color textPrimary = Color(0xFFF5F3FF);
   static const Color textSecondary = Color(0xFFA8A0BC);
-  static const Color textMuted = Color(0xFF6E6685);
+  static const Color textMuted = Color(0xFF948CB0);
 }
 
 class AppType {

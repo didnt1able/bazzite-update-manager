@@ -21,8 +21,8 @@ Download the latest release from [GitHub Releases](https://github.com/didnt1able
 ### AppImage (with AppImageUpdate support)
 
 ```bash
-chmod +x Bazzite_Update_Manager-1.3.0-x86_64.AppImage
-./Bazzite_Update_Manager-1.3.0-x86_64.AppImage
+chmod +x Bazzite_Update_Manager-1.4.0-x86_64.AppImage
+./Bazzite_Update_Manager-1.4.0-x86_64.AppImage
 ```
 
 If FUSE is unavailable, pass `--appimage-extract-and-run`.
@@ -54,17 +54,21 @@ To explore the interface without Bazzite and without changing your system:
 
 ```bash
 ./build/linux/x64/release/bundle/bazzite-ostree-manager --demo
-./Bazzite_Update_Manager-1.3.0-x86_64.AppImage --demo
+./Bazzite_Update_Manager-1.4.0-x86_64.AppImage --demo
 ```
 
 Pass `--page=updates` (or `overview`, `rebase`, `packages`, `kargs`, `settings`, `log`) to open a specific page, or `--demo-op` to preview the live progress bar and Cancel controls.
 
 ## Status
 
-Status parsing, D-Bus value mapping and action routing, batched `systemctl show` parsing, carriage-return progress splitting, lazy loading, cancellation, and all UI pages are unit- and widget-tested. Live `rpm-ostreed` D-Bus transactions and real mutating actions on Bazzite hardware should be treated as newly introduced in v1.3.0 — bug reports are welcome in [Issues](https://github.com/didnt1able/bazzite-update-manager/issues).
+Status parsing, D-Bus value mapping and action routing, batched `systemctl show` parsing, carriage-return progress splitting, lazy loading, cancellation, and all UI pages are unit- and widget-tested. Live `rpm-ostreed` D-Bus transactions and real mutating actions on Bazzite hardware should be treated as newly introduced in v1.4.0 — bug reports are welcome in [Issues](https://github.com/didnt1able/bazzite-update-manager/issues).
 
 ## License
 
 Released under the [MIT License](LICENSE). The bundled Inter and JetBrains Mono fonts are distributed under the SIL Open Font License; see [`assets/fonts/`](assets/fonts/).
 
 Bazzite Update Manager is an independent project and is not affiliated with Bazzite or Universal Blue.
+
+## Security
+
+See [SECURITY.md](SECURITY.md) for the security architecture (D-Bus/PolicyKit, input validation, signed OCI image warnings, SHA-256 verification, and SLSA build provenance attestations) and vulnerability reporting.
