@@ -6,38 +6,50 @@ on:
       version:
         description: "Version to release (without the leading v)"
         required: true
-        default: "1.3.0"
+        default: "1.4.0"
   push:
     tags:
       - "v*"
 
-permissions:
-  contents: write
+permissions: {}
 
 concurrency:
   group: release-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
-  release:
+  build:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      version: ${{ steps.version.outputs.version }}
     env:
       APPIMAGE_EXTRACT_AND_RUN: "1"
     steps:
       - name: Check out repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
 
       - name: Resolve version
         id: version
         shell: bash
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          INPUT_VERSION: ${{ inputs.version }}
         run: |
           set -euo pipefail
-          if [[ "${{ github.event_name }}" == "workflow_dispatch" ]]; then
-            VERSION="${{ inputs.version }}"
+          if [[ "$EVENT_NAME" == "workflow_dispatch" ]]; then
+            VERSION="$INPUT_VERSION"
           else
             VERSION="${GITHUB_REF_NAME#v}"
           fi
           VERSION="${VERSION#v}"
+          if [[ ! "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]]; then
+            echo "::error::Invalid semantic version: $VERSION"
+            exit 1
+          fi
           PUBSPEC_VERSION="$(awk '/^version:/ {split($2, v, "+"); print v[1]}' pubspec.yaml)"
           if [[ "$VERSION" != "$PUBSPEC_VERSION" ]]; then
             echo "::error::Requested version $VERSION does not match pubspec.yaml version $PUBSPEC_VERSION"
@@ -47,23 +59,24 @@ jobs:
           echo "Releasing v$VERSION"
 
       - name: Set up Flutter
-        uses: subosito/flutter-action@v2
+        uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2
         with:
           channel: stable
           flutter-version: 3.50.4
           cache: true
+
+      - name: Cache AppImage build tools
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: ~/.cache/bazzite-update-manager
+          key: appimage-tools-1.9.1-20251108
 
       - name: Install Linux build dependencies
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
             clang cmake ninja-build pkg-config libgtk-3-dev liblzma-dev \
-            elfutils file desktop-file-utils appstream zsync
-
-      - name: Show tool versions
-        run: |
-          flutter --version
-          zsyncmake -v || true
+            binutils elfutils file desktop-file-utils appstream zsync
 
       - name: Install dependencies
         run: flutter pub get
@@ -81,17 +94,18 @@ jobs:
           appstreamcli validate --no-net packaging/io.github.didnt1able.BazziteUpdateManager.metainfo.xml
 
       - name: Build Linux release
-        run: flutter build linux --release
+        run: flutter build linux --release --split-debug-info=build/debug-symbols
 
       - name: Build tarball and AppImage
         run: bash scripts/package-all.sh --skip-build "$GITHUB_WORKSPACE/dist-packages"
 
       - name: Verify packages
         shell: bash
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
         run: |
           set -euo pipefail
           cd dist-packages
-          VERSION="${{ steps.version.outputs.version }}"
           ls -la
           sha256sum -c SHA256SUMS
           tar -tzf bazzite-ostree-manager-linux-x64.tar.gz > tar-list.txt
@@ -109,25 +123,59 @@ jobs:
           VERSION: ${{ steps.version.outputs.version }}
         run: |
           set -euo pipefail
-          sed "s/{{VERSION}}/${VERSION}/g" .github/release-notes.md > release-notes.rendered.md
-          if grep -q '{{VERSION}}' release-notes.rendered.md; then
+          sed "s/{{VERSION}}/${VERSION}/g" .github/release-notes.md > dist-packages/release-notes.rendered.md
+          if grep -q '{{VERSION}}' dist-packages/release-notes.rendered.md; then
             echo "::error::Unrendered version placeholder in release notes"
             exit 1
           fi
-          cat release-notes.rendered.md
+
+      - name: Upload release packages artifact
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: release-packages
+          path: dist-packages
+
+      - name: Upload debug symbols artifact
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: linux-debug-symbols
+          path: build/debug-symbols
+
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    steps:
+      - name: Download release packages
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: release-packages
+          path: dist-packages
+
+      - name: Generate build provenance attestation
+        uses: actions/attest-build-provenance@e8998f949152b193b063cb0ec769d69d929409be # v2
+        with:
+          subject-path: |
+            dist-packages/bazzite-ostree-manager-linux-x64.tar.gz
+            dist-packages/Bazzite_Update_Manager-${{ needs.build.outputs.version }}-x86_64.AppImage
+            dist-packages/Bazzite_Update_Manager-${{ needs.build.outputs.version }}-x86_64.AppImage.zsync
+            dist-packages/SHA256SUMS
 
       - name: Publish release
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2
         with:
-          tag_name: v${{ steps.version.outputs.version }}
+          tag_name: v${{ needs.build.outputs.version }}
           target_commitish: main
-          name: Bazzite Update Manager v${{ steps.version.outputs.version }}
-          body_path: release-notes.rendered.md
+          name: Bazzite Update Manager v${{ needs.build.outputs.version }}
+          body_path: dist-packages/release-notes.rendered.md
           draft: false
           prerelease: false
           fail_on_unmatched_files: true
           files: |
             dist-packages/bazzite-ostree-manager-linux-x64.tar.gz
-            dist-packages/Bazzite_Update_Manager-${{ steps.version.outputs.version }}-x86_64.AppImage
-            dist-packages/Bazzite_Update_Manager-${{ steps.version.outputs.version }}-x86_64.AppImage.zsync
+            dist-packages/Bazzite_Update_Manager-${{ needs.build.outputs.version }}-x86_64.AppImage
+            dist-packages/Bazzite_Update_Manager-${{ needs.build.outputs.version }}-x86_64.AppImage.zsync
             dist-packages/SHA256SUMS

@@ -1,4 +1,5 @@
 import '../models/ostree_models.dart';
+import 'input_validator.dart';
 
 class OstreeCommands {
   static const CommandSpec statusJson = CommandSpec(
@@ -8,19 +9,25 @@ class OstreeCommands {
     description: 'Fetch rpm-ostree deployment status',
   );
 
-  static CommandSpec pin(int index) => CommandSpec(
-        executable: 'ostree',
-        args: ['admin', 'pin', '$index'],
-        privileged: true,
-        description: 'Pin deployment #$index',
-      );
+  static CommandSpec pin(int index) {
+    final valid = InputValidator.validateDeploymentIndex(index);
+    return CommandSpec(
+      executable: TrustedBinaries.ostree,
+      args: ['admin', 'pin', '$valid'],
+      privileged: true,
+      description: 'Pin deployment #$valid',
+    );
+  }
 
-  static CommandSpec unpin(int index) => CommandSpec(
-        executable: 'ostree',
-        args: ['admin', 'pin', '--unpin', '$index'],
-        privileged: true,
-        description: 'Unpin deployment #$index',
-      );
+  static CommandSpec unpin(int index) {
+    final valid = InputValidator.validateDeploymentIndex(index);
+    return CommandSpec(
+      executable: TrustedBinaries.ostree,
+      args: ['admin', 'pin', '--unpin', '$valid'],
+      privileged: true,
+      description: 'Unpin deployment #$valid',
+    );
+  }
 
   static CommandSpec checkUpdates({bool preview = true}) => CommandSpec(
         executable: 'rpm-ostree',
@@ -106,18 +113,27 @@ class OstreeCommands {
     required String repository,
     required String tag,
   }) {
+    final reg = InputValidator.validateRegistry(registry);
+    final repo = InputValidator.validateRepository(repository);
+    final validTag = InputValidator.validateTag(tag);
     final normTransport =
-        transport.endsWith('://') ? transport : '$transport://';
-    return '$normTransport$registry/$repository:$tag';
+        transport.endsWith('://') || transport.endsWith(':')
+            ? transport
+            : '$transport://';
+    final built = '$normTransport$reg/$repo:$validTag';
+    return InputValidator.validateImageRef(built);
   }
 
-  static CommandSpec rebase(String imageRef) => CommandSpec(
-        executable: 'rpm-ostree',
-        args: ['rebase', imageRef.trim()],
-        privileged: true,
-        description: 'Rebase to ${imageRef.trim()}',
-        stagesDeployment: true,
-      );
+  static CommandSpec rebase(String imageRef) {
+    final validRef = InputValidator.validateImageRef(imageRef);
+    return CommandSpec(
+      executable: TrustedBinaries.rpmOstree,
+      args: ['rebase', '--', validRef],
+      privileged: true,
+      description: 'Rebase to $validRef',
+      stagesDeployment: true,
+    );
+  }
 
   static CommandSpec dbDiff({String? fromCommit, String? toCommit}) {
     final args = <String>['db', 'diff'];
@@ -125,10 +141,14 @@ class OstreeCommands {
         fromCommit.isNotEmpty &&
         toCommit != null &&
         toCommit.isNotEmpty) {
-      args.addAll([fromCommit, toCommit]);
+      args.addAll([
+        '--',
+        InputValidator.validateCommitHash(fromCommit),
+        InputValidator.validateCommitHash(toCommit),
+      ]);
     }
     return CommandSpec(
-      executable: 'rpm-ostree',
+      executable: TrustedBinaries.rpmOstree,
       args: args,
       privileged: false,
       description: 'Compare packages between deployments',
@@ -136,11 +156,10 @@ class OstreeCommands {
   }
 
   static CommandSpec installPackages(List<String> packages) {
-    final clean =
-        packages.map((p) => p.trim()).where((p) => p.isNotEmpty).toList();
+    final clean = InputValidator.validatePackageList(packages);
     return CommandSpec(
-      executable: 'rpm-ostree',
-      args: ['install', ...clean],
+      executable: TrustedBinaries.rpmOstree,
+      args: ['install', '--', ...clean],
       privileged: true,
       description: 'Install layered package(s): ${clean.join(', ')}',
       stagesDeployment: true,
@@ -148,11 +167,10 @@ class OstreeCommands {
   }
 
   static CommandSpec uninstallPackages(List<String> packages) {
-    final clean =
-        packages.map((p) => p.trim()).where((p) => p.isNotEmpty).toList();
+    final clean = InputValidator.validatePackageList(packages);
     return CommandSpec(
-      executable: 'rpm-ostree',
-      args: ['uninstall', ...clean],
+      executable: TrustedBinaries.rpmOstree,
+      args: ['uninstall', '--', ...clean],
       privileged: true,
       description: 'Uninstall layered package(s): ${clean.join(', ')}',
       stagesDeployment: true,
@@ -160,11 +178,10 @@ class OstreeCommands {
   }
 
   static CommandSpec overrideRemove(List<String> packages) {
-    final clean =
-        packages.map((p) => p.trim()).where((p) => p.isNotEmpty).toList();
+    final clean = InputValidator.validatePackageList(packages);
     return CommandSpec(
-      executable: 'rpm-ostree',
-      args: ['override', 'remove', ...clean],
+      executable: TrustedBinaries.rpmOstree,
+      args: ['override', 'remove', '--', ...clean],
       privileged: true,
       description: 'Remove base package(s): ${clean.join(', ')}',
       stagesDeployment: true,
@@ -172,11 +189,10 @@ class OstreeCommands {
   }
 
   static CommandSpec overrideReset(List<String> packages) {
-    final clean =
-        packages.map((p) => p.trim()).where((p) => p.isNotEmpty).toList();
+    final clean = InputValidator.validatePackageList(packages);
     return CommandSpec(
-      executable: 'rpm-ostree',
-      args: ['override', 'reset', ...clean],
+      executable: TrustedBinaries.rpmOstree,
+      args: ['override', 'reset', '--', ...clean],
       privileged: true,
       description: 'Reset package override(s): ${clean.join(', ')}',
       stagesDeployment: true,
@@ -206,44 +222,53 @@ class OstreeCommands {
     description: 'Read kernel arguments',
   );
 
-  static CommandSpec appendKarg(String arg) => CommandSpec(
-        executable: 'rpm-ostree',
-        args: ['kargs', '--append=${arg.trim()}'],
-        privileged: true,
-        description: 'Append kernel argument: ${arg.trim()}',
-        stagesDeployment: true,
-      );
+  static CommandSpec appendKarg(String arg) {
+    final valid = InputValidator.validateKarg(arg);
+    return CommandSpec(
+      executable: TrustedBinaries.rpmOstree,
+      args: ['kargs', '--append=$valid'],
+      privileged: true,
+      description: 'Append kernel argument: $valid',
+      stagesDeployment: true,
+    );
+  }
 
-  static CommandSpec deleteKarg(String arg) => CommandSpec(
-        executable: 'rpm-ostree',
-        args: ['kargs', '--delete=${arg.trim()}'],
-        privileged: true,
-        description: 'Delete kernel argument: ${arg.trim()}',
-        stagesDeployment: true,
-      );
+  static CommandSpec deleteKarg(String arg) {
+    final valid = InputValidator.validateKarg(arg);
+    return CommandSpec(
+      executable: TrustedBinaries.rpmOstree,
+      args: ['kargs', '--delete=$valid'],
+      privileged: true,
+      description: 'Delete kernel argument: $valid',
+      stagesDeployment: true,
+    );
+  }
 
   /// Replaces a kernel argument.
-  /// If [oldArg] and [newArg] share the same key (e.g. foo=1 -> foo=2), uses
-  /// `--replace=foo=1=2`. Otherwise uses `--delete=oldArg --append=newArg`.
+  /// If [oldArg] and [newArg] share the same key (e.g. foo=1 -> foo=2) and
+  /// neither value contains '=', uses `--replace=foo=1=2`. Otherwise uses
+  /// `--delete=oldArg --append=newArg`.
   static CommandSpec replaceKarg(String oldArg, String newArg) {
-    final o = oldArg.trim();
-    final n = newArg.trim();
+    final o = InputValidator.validateKarg(oldArg);
+    final n = InputValidator.validateKarg(newArg);
     final oEq = o.indexOf('=');
     final nEq = n.indexOf('=');
     if (oEq > 0 && nEq > 0 && o.substring(0, oEq) == n.substring(0, nEq)) {
       final key = o.substring(0, oEq);
       final oldVal = o.substring(oEq + 1);
       final newVal = n.substring(nEq + 1);
-      return CommandSpec(
-        executable: 'rpm-ostree',
-        args: ['kargs', '--replace=$key=$oldVal=$newVal'],
-        privileged: true,
-        description: 'Replace kernel argument $o with $n',
-        stagesDeployment: true,
-      );
+      if (!oldVal.contains('=') && !newVal.contains('=')) {
+        return CommandSpec(
+          executable: TrustedBinaries.rpmOstree,
+          args: ['kargs', '--replace=$key=$oldVal=$newVal'],
+          privileged: true,
+          description: 'Replace kernel argument $o with $n',
+          stagesDeployment: true,
+        );
+      }
     }
     return CommandSpec(
-      executable: 'rpm-ostree',
+      executable: TrustedBinaries.rpmOstree,
       args: ['kargs', '--delete=$o', '--append=$n'],
       privileged: true,
       description: 'Replace kernel argument $o with $n',
@@ -251,13 +276,15 @@ class OstreeCommands {
     );
   }
 
-  static CommandSpec setTimerEnabled(String unitName, bool enable) =>
-      CommandSpec(
-        executable: 'systemctl',
-        args: [enable ? 'enable' : 'disable', '--now', unitName],
-        privileged: true,
-        description: '${enable ? 'Enable' : 'Disable'} $unitName',
-      );
+  static CommandSpec setTimerEnabled(String unitName, bool enable) {
+    final validUnit = InputValidator.validateTimerUnit(unitName);
+    return CommandSpec(
+      executable: TrustedBinaries.systemctl,
+      args: [enable ? 'enable' : 'disable', '--now', '--', validUnit],
+      privileged: true,
+      description: '${enable ? 'Enable' : 'Disable'} $validUnit',
+    );
+  }
 
   static const CommandSpec reboot = CommandSpec(
     executable: 'systemctl',
@@ -273,8 +300,13 @@ class OstreeCommands {
     bool wasCancelled = false,
   }) {
     if (wasCancelled) return 'Operation cancelled';
-    if (exitCode == 126) return 'Authentication cancelled';
-    if (exitCode == 127) return 'pkexec not found';
+    if (exitCode == 126) return 'Authentication dismissed';
+    if (exitCode == 127) {
+      if (lastStderr != null && lastStderr.trim().isNotEmpty) {
+        return 'Not authorized or command could not run: ${lastStderr.trim()}';
+      }
+      return 'Not authorized or command could not run';
+    }
     if (lastStderr != null && lastStderr.trim().isNotEmpty) {
       return lastStderr.trim();
     }

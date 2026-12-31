@@ -9,4 +9,4 @@ Terminal=false
 Categories=System;Settings;PackageManager;
 Keywords=bazzite;ostree;rpm-ostree;bootc;update;rebase;rollback;pin;
 StartupWMClass=org.bazzite.ostree_manager
-X-AppImage-Version=1.2.0
+X-AppImage-Version=1.4.0

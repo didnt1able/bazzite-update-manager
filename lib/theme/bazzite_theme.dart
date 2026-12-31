@@ -7,7 +7,7 @@ export 'tokens.dart';
 ThemeData buildBazziteTheme() {
   const colorScheme = ColorScheme.dark(
     primary: BazziteColors.purpleLight,
-    onPrimary: Colors.white,
+    onPrimary: Color(0xFF160B2E),
     primaryContainer: Color(0xFF3B1A6E),
     onPrimaryContainer: Color(0xFFEBD9FF),
     secondary: BazziteColors.cyan,
@@ -22,7 +22,7 @@ ThemeData buildBazziteTheme() {
     outline: BazziteColors.border,
     outlineVariant: BazziteColors.borderSubtle,
     error: BazziteColors.red,
-    onError: Colors.white,
+    onError: Color(0xFF2B0B0B),
   );
 
   final base = ThemeData(
@@ -102,6 +102,8 @@ ThemeData buildBazziteTheme() {
       style: FilledButton.styleFrom(
         backgroundColor: BazziteColors.purple,
         foregroundColor: Colors.white,
+        disabledBackgroundColor: BazziteColors.surfaceHighlight,
+        disabledForegroundColor: BazziteColors.textMuted.withValues(alpha: 0.65),
         elevation: 0,
         padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 13),
         textStyle: AppType.bodyStrong(color: Colors.white),
@@ -113,6 +115,7 @@ ThemeData buildBazziteTheme() {
     outlinedButtonTheme: OutlinedButtonThemeData(
       style: OutlinedButton.styleFrom(
         foregroundColor: BazziteColors.textPrimary,
+        disabledForegroundColor: BazziteColors.textMuted.withValues(alpha: 0.55),
         side: const BorderSide(color: BazziteColors.border),
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
         textStyle: AppType.bodyStrong(),
@@ -133,6 +136,7 @@ ThemeData buildBazziteTheme() {
     iconButtonTheme: IconButtonThemeData(
       style: IconButton.styleFrom(
         foregroundColor: BazziteColors.textSecondary,
+        disabledForegroundColor: BazziteColors.textMuted.withValues(alpha: 0.35),
         hoverColor: BazziteColors.surfaceHover,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(AppRadius.sm),

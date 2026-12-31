@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:dbus/dbus.dart';
 
 import '../models/ostree_models.dart';
+import 'input_validator.dart';
 
 const String rpmOstreeServiceName = 'org.projectatomic.rpmostree1';
 const String rpmOstreeSysrootPath = '/org/projectatomic/rpmostree1/Sysroot';
@@ -64,7 +65,10 @@ class RpmOstreeDbusMapper {
   /// supports it directly; returns null for CLI-only ops (pin, rebase, kargs,
   /// systemctl, uupd, etc.).
   static RpmOstreeDbusAction? resolveAction(CommandSpec spec) {
-    if (spec.executable != 'rpm-ostree' || spec.args.isEmpty) return null;
+    if (TrustedBinaries.basename(spec.executable) != 'rpm-ostree' ||
+        spec.args.isEmpty) {
+      return null;
+    }
     final sub = spec.args.first;
     switch (sub) {
       case 'upgrade':
@@ -100,14 +104,20 @@ class RpmOstreeDbusMapper {
           cleanupElements: elements,
         );
       case 'install':
-        final pkgs = spec.args.skip(1).where((a) => !a.startsWith('-')).toList();
+        final pkgs = spec.args
+            .skip(1)
+            .where((a) => a != '--' && !a.startsWith('-'))
+            .toList();
         if (pkgs.isEmpty) return null;
         return RpmOstreeDbusAction(
           method: RpmOstreeDbusMethod.pkgChange,
           packagesAdded: pkgs,
         );
       case 'uninstall':
-        final pkgs = spec.args.skip(1).where((a) => !a.startsWith('-')).toList();
+        final pkgs = spec.args
+            .skip(1)
+            .where((a) => a != '--' && !a.startsWith('-'))
+            .toList();
         if (pkgs.isEmpty) return null;
         return RpmOstreeDbusAction(
           method: RpmOstreeDbusMethod.pkgChange,
@@ -281,6 +291,19 @@ class RpmOstreeDbusMapper {
 
 /// Live client for org.projectatomic.rpmostree1 over the system D-Bus.
 class RpmOstreeDbusClient {
+  /// Returns true when a D-Bus error represents an explicit authorization
+  /// denial/cancellation or a busy daemon (where falling back to CLI pkexec
+  /// would be wrong or redundant).
+  static bool isNonFallbackError(Object error) {
+    final msg = error.toString().toLowerCase();
+    return msg.contains('notauthorized') ||
+        msg.contains('not authorized') ||
+        msg.contains('authorization') && msg.contains('cancel') ||
+        msg.contains('dismissed') ||
+        msg.contains('transaction in progress') ||
+        msg.contains('already running');
+  }
+
   RpmOstreeDbusClient({DBusClient? systemClient})
       : _providedClient = systemClient;
 
@@ -494,7 +517,9 @@ class RpmOstreeDbusClient {
     if (resp.returnValues.isEmpty || resp.returnValues.first is! DBusString) {
       throw StateError('rpm-ostreed did not return a transaction address');
     }
-    return (resp.returnValues.first as DBusString).value;
+    return InputValidator.validateDbusTransactionAddress(
+      (resp.returnValues.first as DBusString).value,
+    );
   }
 
   /// Connects to the peer-to-peer transaction address, streams progress and
@@ -508,7 +533,9 @@ class RpmOstreeDbusClient {
       final finished = Completer<({bool success, String error})>();
 
       try {
-        peer = DBusClient(DBusAddress(txAddress), messageBus: false);
+        final validAddress =
+            InputValidator.validateDbusTransactionAddress(txAddress);
+        peer = DBusClient(DBusAddress(validAddress), messageBus: false);
         _activePeerClient = peer;
 
         final signals = DBusSignalStream(

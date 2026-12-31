@@ -70,9 +70,10 @@ class OverviewPage extends StatelessWidget {
             SoftIconButton(
               icon: Icons.refresh_rounded,
               tooltip: 'Refresh status',
-              onPressed: controller.loadingStatus
-                  ? null
-                  : () => controller.refreshStatus(),
+              onPressed:
+                  controller.loadingStatus || controller.isRunningOperation
+                      ? null
+                      : () => controller.refreshStatus(),
             ),
             FilledButton.icon(
               onPressed: controller.isRunningOperation
@@ -382,13 +383,16 @@ class _DeploymentRowState extends State<_DeploymentRow> {
                           ? Icons.push_pin_rounded
                           : Icons.push_pin_outlined,
                       size: 18,
-                      color: d.pinned
-                          ? BazziteColors.purpleLight
-                          : BazziteColors.textMuted,
+                      color: widget.controller.isRunningOperation
+                          ? BazziteColors.textMuted.withValues(alpha: 0.32)
+                          : (d.pinned
+                              ? BazziteColors.purpleLight
+                              : BazziteColors.textMuted),
                     ),
                   ),
                   PopupMenuButton<String>(
                     tooltip: 'More actions',
+                    enabled: !widget.controller.isRunningOperation,
                     onSelected: (value) async {
                       switch (value) {
                         case 'diff':

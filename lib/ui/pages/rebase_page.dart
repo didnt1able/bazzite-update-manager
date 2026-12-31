@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../backend/commands.dart';
+import '../../backend/input_validator.dart';
 import '../../models/ostree_models.dart';
 import '../../state/app_controller.dart';
 import '../../theme/bazzite_theme.dart';
@@ -23,9 +24,11 @@ class RebasePage extends StatefulWidget {
 class _RebasePageState extends State<RebasePage> {
   final _customRefCtrl = TextEditingController();
   final _filterCtrl = TextEditingController();
+  final _tagsScrollCtrl = ScrollController();
   bool _customInitialized = false;
   String _channelFilter = 'all';
   String _query = '';
+  String? _customRefError;
 
   AppController get c => widget.controller;
 
@@ -41,19 +44,39 @@ class _RebasePageState extends State<RebasePage> {
   void dispose() {
     _customRefCtrl.dispose();
     _filterCtrl.dispose();
+    _tagsScrollCtrl.dispose();
     super.dispose();
   }
 
   Future<void> _rebaseTo(String imageRef, {String? label}) async {
+    final String validated;
+    try {
+      validated = InputValidator.validateImageRef(imageRef);
+    } on ArgumentError catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(e.message?.toString() ?? 'Invalid image reference'),
+          ),
+        );
+      }
+      return;
+    }
+    final signed = InputValidator.isSignedImageRef(validated);
     await runConfirmedOperation(
       context,
       c,
-      title: 'Confirm Rebase',
+      title: signed ? 'Confirm Rebase' : 'Confirm Unsigned Rebase',
       message:
-          'Rebase your system to:\n$imageRef\n\nThis stages a new deployment and requires a reboot. Pinned deployments remain safe.',
-      spec: OstreeCommands.rebase(imageRef),
-      confirmLabel: label ?? 'Rebase',
+          'Rebase your system to:\n$validated\n\nThis stages a new deployment and requires a reboot. Pinned deployments remain safe.',
+      spec: OstreeCommands.rebase(validated),
+      confirmLabel: signed ? (label ?? 'Rebase') : 'Rebase (Unsigned)',
       destructive: true,
+      warningBanner: signed
+          ? null
+          : 'This image reference does not use ostree-image-signed:. '
+              'OCI cryptographic signature verification will be bypassed. '
+              'Only proceed if you trust this registry and image.',
       onOpenLog: widget.onOpenLog,
     );
   }
@@ -76,6 +99,7 @@ class _RebasePageState extends State<RebasePage> {
       listenable: Listenable.merge([c, c.operationNotifier]),
       builder: (context, _) {
         final booted = c.status?.bootedDeployment;
+        final filteredTags = _filteredTags;
         if (!_customInitialized && booted != null) {
           _customRefCtrl.text = booted.containerImageReference;
           _customInitialized = true;
@@ -102,8 +126,10 @@ class _RebasePageState extends State<RebasePage> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               SectionLabel('Release channels'),
-              Row(
-                children: [
+              IntrinsicHeight(
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
                   for (final ch in ['stable', 'testing', 'unstable']) ...[
                     Expanded(
                       child: _ChannelTile(
@@ -129,6 +155,7 @@ class _RebasePageState extends State<RebasePage> {
                     if (ch != 'unstable') const SizedBox(width: AppSpacing.md),
                   ],
                 ],
+              ),
               ),
               const SizedBox(height: AppSpacing.xl),
               SectionLabel('Dated builds'),
@@ -173,7 +200,7 @@ class _RebasePageState extends State<RebasePage> {
                     else if (c.tagsError != null)
                       Text(c.tagsError!,
                           style: AppType.body(color: BazziteColors.red))
-                    else if (_filteredTags.isEmpty)
+                    else if (filteredTags.isEmpty)
                       const EmptyState(
                         icon: Icons.tag_outlined,
                         title: 'No matching builds',
@@ -181,14 +208,23 @@ class _RebasePageState extends State<RebasePage> {
                       )
                     else
                       ConstrainedBox(
-                        constraints: const BoxConstraints(maxHeight: 360),
-                        child: ListView.separated(
-                          shrinkWrap: true,
-                          itemCount: _filteredTags.length,
+                        constraints: const BoxConstraints(maxHeight: 344),
+                        child: RepaintBoundary(
+                          child: Scrollbar(
+                            controller: _tagsScrollCtrl,
+                            thumbVisibility: true,
+                            child: ListView.separated(
+                              controller: _tagsScrollCtrl,
+                              shrinkWrap: true,
+                              padding: const EdgeInsets.only(
+                                right: AppSpacing.sm,
+                                bottom: AppSpacing.xs,
+                              ),
+                          itemCount: filteredTags.length,
                           separatorBuilder: (_, _) =>
                               const Divider(height: 1),
                           itemBuilder: (context, i) {
-                            final tag = _filteredTags[i];
+                            final tag = filteredTags[i];
                             return _TagRow(
                               tag: tag,
                               busy: c.isRunningOperation,
@@ -203,6 +239,8 @@ class _RebasePageState extends State<RebasePage> {
                               },
                             );
                           },
+                            ),
+                          ),
                         ),
                       ),
                     if (!c.loadingTags && c.ghcrTags.isNotEmpty)
@@ -233,9 +271,31 @@ class _RebasePageState extends State<RebasePage> {
                           child: TextField(
                             controller: _customRefCtrl,
                             style: AppType.mono(size: 12.5),
-                            decoration: const InputDecoration(
+                            onChanged: (_) {
+                              if (_customRefError != null) {
+                                setState(() => _customRefError = null);
+                              }
+                            },
+                            onSubmitted: (val) {
+                              if (!c.isRunningOperation &&
+                                  val.trim().isNotEmpty) {
+                                try {
+                                  InputValidator.validateImageRef(val);
+                                  setState(() => _customRefError = null);
+                                  _rebaseTo(val.trim());
+                                } on ArgumentError catch (e) {
+                                  setState(
+                                    () => _customRefError =
+                                        e.message?.toString() ??
+                                            'Invalid image reference',
+                                  );
+                                }
+                              }
+                            },
+                            decoration: InputDecoration(
                               hintText:
                                   'ostree-image-signed:docker://ghcr.io/…',
+                              errorText: _customRefError,
                             ),
                           ),
                         ),
@@ -245,8 +305,17 @@ class _RebasePageState extends State<RebasePage> {
                               ? null
                               : () {
                                   final ref = _customRefCtrl.text.trim();
-                                  if (ref.isEmpty) return;
-                                  _rebaseTo(ref);
+                                  try {
+                                    InputValidator.validateImageRef(ref);
+                                    setState(() => _customRefError = null);
+                                    _rebaseTo(ref);
+                                  } on ArgumentError catch (e) {
+                                    setState(
+                                      () => _customRefError =
+                                          e.message?.toString() ??
+                                              'Invalid image reference',
+                                    );
+                                  }
                                 },
                           child: const Text('Rebase'),
                         ),
@@ -327,17 +396,28 @@ class _ChannelTileState extends State<_ChannelTile> {
             ),
             const SizedBox(height: AppSpacing.sm),
             Text(widget.description, style: AppType.caption()),
+            const Spacer(),
             const SizedBox(height: AppSpacing.md),
             SizedBox(
               width: double.infinity,
               child: widget.isCurrent
                   ? OutlinedButton(
                       onPressed: widget.busy ? null : widget.onSelect,
-                      child: Text('Re-select :${widget.channel}'),
+                      child: Text(
+                        'Re-apply :${widget.channel}',
+                        maxLines: 1,
+                        softWrap: false,
+                        overflow: TextOverflow.ellipsis,
+                      ),
                     )
                   : FilledButton(
                       onPressed: widget.busy ? null : widget.onSelect,
-                      child: Text('Switch to :${widget.channel}'),
+                      child: Text(
+                        'Switch to :${widget.channel}',
+                        maxLines: 1,
+                        softWrap: false,
+                        overflow: TextOverflow.ellipsis,
+                      ),
                     ),
             ),
           ],

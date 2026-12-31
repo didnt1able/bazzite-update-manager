@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 
 import '../backend/commands.dart';
+import '../backend/input_validator.dart';
 import '../backend/system_backend.dart';
 import '../models/ostree_models.dart';
 
@@ -40,6 +41,10 @@ class OperationState {
 /// Dedicated notifier for log output, throttled to ~10 Hz so high-frequency
 /// stdout/D-Bus messages never trigger full-app rebuilds.
 class LogNotifier extends ChangeNotifier {
+  static const int maxLineLength = 4096;
+
+  static String _capLine(String s) =>
+      s.length <= maxLineLength ? s : '${s.substring(0, maxLineLength)}…';
   final List<LogEntry> _entries = [];
   Timer? _throttleTimer;
   bool _dirty = false;
@@ -58,7 +63,7 @@ class LogNotifier extends ChangeNotifier {
     final entry = LogEntry(
       timestamp: DateTime.now(),
       stream: stream,
-      text: text,
+      text: _capLine(InputValidator.sanitizeLogLine(text)),
     );
     if (replaceLast &&
         _entries.isNotEmpty &&
@@ -131,7 +136,9 @@ class AppController extends ChangeNotifier {
   OstreeStatus? status;
   bool loadingStatus = false;
   String? statusError;
+  bool _disposed = false;
   bool _statusRefreshInFlight = false;
+  bool _statusRefreshQueued = false;
 
   List<String> kargs = const [];
   bool loadingKargs = false;
@@ -180,8 +187,8 @@ class AppController extends ChangeNotifier {
   /// Startup loads only fast, essential state. GHCR tags and package diffs are
   /// loaded lazily when their pages open.
   Future<void> initialize() async {
-    await refreshStatus();
     await Future.wait([
+      refreshStatus(),
       refreshKargs(),
       refreshTimers(),
       refreshUupdStatus(),
@@ -199,7 +206,10 @@ class AppController extends ChangeNotifier {
   }
 
   Future<void> refreshStatus({bool silent = false}) async {
-    if (_statusRefreshInFlight) return;
+    if (_statusRefreshInFlight) {
+      _statusRefreshQueued = true;
+      return;
+    }
     _statusRefreshInFlight = true;
 
     if (!silent) {
@@ -231,6 +241,10 @@ class AppController extends ChangeNotifier {
       if (!silent && loadingStatus) {
         loadingStatus = false;
         notifyListeners();
+      }
+      if (_statusRefreshQueued && !_disposed) {
+        _statusRefreshQueued = false;
+        unawaited(refreshStatus(silent: true));
       }
     }
   }
@@ -393,7 +407,7 @@ class AppController extends ChangeNotifier {
     }
 
     var exitCode = -1;
-    final stderrLines = <String>[];
+    String? lastStderr;
 
     try {
       await for (final chunk in backend.runCommand(spec)) {
@@ -403,7 +417,7 @@ class AppController extends ChangeNotifier {
             chunk.line!,
             replaceLast: chunk.replaceLastLine,
           );
-          if (chunk.isError) stderrLines.add(chunk.line!);
+          if (chunk.isError) lastStderr = chunk.line!;
           onLine?.call(chunk.line!);
         }
         if (chunk.progressPercent != null || chunk.progressLabel != null) {
@@ -418,7 +432,7 @@ class AppController extends ChangeNotifier {
       }
     } catch (e) {
       exitCode = 1;
-      stderrLines.add(e.toString());
+      lastStderr = e.toString();
       logNotifier.append(LogStream.error, 'Operation error: $e', immediate: true);
     } finally {
       _fallbackPollTimer?.cancel();
@@ -426,12 +440,16 @@ class AppController extends ChangeNotifier {
       progressNotifier.value = null;
     }
 
-    final succeeded = exitCode == 0 && !_cancelRequested;
+    // Always report the real outcome: if exitCode == 0, the change was
+    // applied even if Cancel arrived too late.
+    final succeeded = exitCode == 0;
     if (succeeded) {
       operationNotifier.value = const OperationState();
       logNotifier.append(
         LogStream.success,
-        'Completed: ${spec.description} (exit 0)',
+        _cancelRequested
+            ? 'Completed before cancel took effect: ${spec.description} (exit 0)'
+            : 'Completed: ${spec.description} (exit 0)',
         immediate: true,
       );
       if (spec.stagesDeployment) {
@@ -441,7 +459,7 @@ class AppController extends ChangeNotifier {
     } else {
       final errSummary = OstreeCommands.formatExitCodeError(
         exitCode,
-        lastStderr: stderrLines.isNotEmpty ? stderrLines.last : null,
+        lastStderr: lastStderr,
         wasCancelled: _cancelRequested,
       );
       operationNotifier.value = OperationState(lastError: errSummary);
@@ -456,11 +474,11 @@ class AppController extends ChangeNotifier {
 
     if (refreshAfter) {
       await refreshStatus(silent: true);
-      if (spec.executable == 'rpm-ostree' &&
+      if (TrustedBinaries.basename(spec.executable) == 'rpm-ostree' &&
           spec.args.isNotEmpty &&
           spec.args.first == 'kargs') {
         await refreshKargs();
-      } else if (spec.executable == 'systemctl' &&
+      } else if (TrustedBinaries.basename(spec.executable) == 'systemctl' &&
           spec.args.isNotEmpty &&
           (spec.args.first == 'enable' || spec.args.first == 'disable')) {
         await refreshTimers();
@@ -483,6 +501,7 @@ class AppController extends ChangeNotifier {
 
   @override
   void dispose() {
+    _disposed = true;
     _fallbackPollTimer?.cancel();
     _statusSignalSub?.cancel();
     logNotifier.dispose();

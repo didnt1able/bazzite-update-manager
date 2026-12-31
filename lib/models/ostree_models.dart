@@ -1,5 +1,7 @@
 import 'dart:convert';
 
+import '../backend/input_validator.dart';
+
 class OstreeStatus {
   const OstreeStatus({
     required this.deployments,
@@ -300,34 +302,90 @@ class OstreeDeployment {
   final Map<String, dynamic> baseRemoteReplacements;
   final List<String> requestedLocalFileoverridePackages;
 
-  /// E.g. "ostree-image-signed:docker://"
+  static const List<String> _knownPrefixes = [
+    'ostree-image-signed:docker://',
+    'ostree-image-signed:registry:',
+    'ostree-unverified-image:docker://',
+    'ostree-unverified-image:registry:',
+    'ostree-unverified-registry:',
+    'docker://',
+  ];
+
+  /// E.g. "ostree-image-signed:docker://" or "ostree-unverified-registry:"
   String get transport {
+    for (final prefix in _knownPrefixes) {
+      if (containerImageReference.startsWith(prefix)) {
+        return prefix;
+      }
+    }
+    if (containerImageReference.startsWith('ostree-remote-image:') ||
+        containerImageReference.startsWith('ostree-remote-registry:')) {
+      final dockerIdx = containerImageReference.indexOf(':docker://');
+      if (dockerIdx != -1) {
+        return containerImageReference.substring(
+          0,
+          dockerIdx + ':docker://'.length,
+        );
+      }
+      final regIdx = containerImageReference.indexOf(':registry:');
+      if (regIdx != -1) {
+        return containerImageReference.substring(
+          0,
+          regIdx + ':registry:'.length,
+        );
+      }
+    }
     final idx = containerImageReference.indexOf('://');
     if (idx == -1) return 'ostree-image-signed:docker://';
     return containerImageReference.substring(0, idx + 3);
   }
 
-  /// Everything after "://", e.g. "ghcr.io/ublue-os/bazzite-nvidia:unstable"
+  /// Everything after the ostree-rs-ext transport prefix, e.g.
+  /// "ghcr.io/ublue-os/bazzite-nvidia:unstable"
   String get imageWithoutTransport {
+    for (final prefix in _knownPrefixes) {
+      if (containerImageReference.startsWith(prefix)) {
+        return containerImageReference.substring(prefix.length);
+      }
+    }
+    if (containerImageReference.startsWith('ostree-remote-image:') ||
+        containerImageReference.startsWith('ostree-remote-registry:')) {
+      final dockerIdx = containerImageReference.indexOf(':docker://');
+      if (dockerIdx != -1) {
+        return containerImageReference.substring(
+          dockerIdx + ':docker://'.length,
+        );
+      }
+      final regIdx = containerImageReference.indexOf(':registry:');
+      if (regIdx != -1) {
+        return containerImageReference.substring(regIdx + ':registry:'.length);
+      }
+    }
     final idx = containerImageReference.indexOf('://');
     if (idx == -1) return containerImageReference;
     return containerImageReference.substring(idx + 3);
   }
 
+  String get _imageWithoutDigest {
+    final noTransport = imageWithoutTransport;
+    final atIdx = noTransport.indexOf('@');
+    return atIdx == -1 ? noTransport : noTransport.substring(0, atIdx);
+  }
+
   /// E.g. "ghcr.io"
   String get registry {
-    final noTransport = imageWithoutTransport;
-    final slash = noTransport.indexOf('/');
+    final noDigest = _imageWithoutDigest;
+    final slash = noDigest.indexOf('/');
     if (slash == -1) return 'ghcr.io';
-    return noTransport.substring(0, slash);
+    return noDigest.substring(0, slash);
   }
 
   /// E.g. "ublue-os/bazzite-nvidia"
   String get repository {
-    final noTransport = imageWithoutTransport;
-    final slash = noTransport.indexOf('/');
-    if (slash == -1) return noTransport;
-    final rest = noTransport.substring(slash + 1);
+    final noDigest = _imageWithoutDigest;
+    final slash = noDigest.indexOf('/');
+    if (slash == -1) return noDigest;
+    final rest = noDigest.substring(slash + 1);
     final colon = rest.lastIndexOf(':');
     if (colon == -1) return rest;
     return rest.substring(0, colon);
@@ -342,11 +400,11 @@ class OstreeDeployment {
 
   /// E.g. "unstable" or "stable"
   String get tag {
-    final noTransport = imageWithoutTransport;
-    final slash = noTransport.lastIndexOf('/');
-    final colon = noTransport.lastIndexOf(':');
+    final noDigest = _imageWithoutDigest;
+    final slash = noDigest.lastIndexOf('/');
+    final colon = noDigest.lastIndexOf(':');
     if (colon == -1 || colon < slash) return 'latest';
-    return noTransport.substring(colon + 1);
+    return noDigest.substring(colon + 1);
   }
 
   String get shortDigest {
@@ -625,10 +683,14 @@ class CommandSpec {
   final String description;
   final bool stagesDeployment;
 
-  String get effectiveExecutable => privileged ? 'pkexec' : executable;
+  String get resolvedExecutable => TrustedBinaries.resolve(executable);
 
-  List<String> get effectiveArgs =>
-      privileged ? [executable, ...args] : List<String>.unmodifiable(args);
+  String get effectiveExecutable =>
+      privileged ? TrustedBinaries.pkexec : resolvedExecutable;
+
+  List<String> get effectiveArgs => privileged
+      ? [resolvedExecutable, ...args]
+      : List<String>.unmodifiable(args);
 
   String get displayCommand =>
       [effectiveExecutable, ...effectiveArgs].join(' ');

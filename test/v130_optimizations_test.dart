@@ -175,7 +175,7 @@ void main() {
 
       // CLI-only operations
       expect(RpmOstreeDbusMapper.resolveAction(OstreeCommands.pin(0)), isNull);
-      expect(RpmOstreeDbusMapper.resolveAction(OstreeCommands.rebase('ref')), isNull);
+      expect(RpmOstreeDbusMapper.resolveAction(OstreeCommands.rebase('ostree-image-signed:docker://ghcr.io/ublue-os/bazzite-nvidia:stable')), isNull);
       expect(RpmOstreeDbusMapper.resolveAction(OstreeCommands.appendKarg('quiet')), isNull);
       expect(RpmOstreeDbusMapper.resolveAction(OstreeCommands.checkUpdates(preview: true)), isNull);
       expect(RpmOstreeDbusMapper.resolveAction(OstreeCommands.uupdManualService), isNull);
@@ -232,8 +232,8 @@ NextElapseUSecRealtime=n/a
     });
 
     test('maps exit codes 126, 127, and cancellation cleanly', () {
-      expect(OstreeCommands.formatExitCodeError(126), 'Authentication cancelled');
-      expect(OstreeCommands.formatExitCodeError(127), 'pkexec not found');
+      expect(OstreeCommands.formatExitCodeError(126), 'Authentication dismissed');
+      expect(OstreeCommands.formatExitCodeError(127), 'Not authorized or command could not run');
       expect(
         OstreeCommands.formatExitCodeError(130, wasCancelled: true),
         'Operation cancelled',
